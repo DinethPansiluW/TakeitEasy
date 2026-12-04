@@ -1,0 +1,5 @@
+# Keep the server code + setup notes OUT of the public GitHub repo (they are not needed to run the website)
+backend/
+docs/
+*.zip
+.DS_Store

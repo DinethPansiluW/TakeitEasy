@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Reviews | Take it Easy</title>
+  <meta name="description" content="Read what Take it Easy customers say about their orders." />
+  <meta name="referrer" content="no-referrer" />
+  <script src="js/config.js"></script>
+<script src="js/num-input.js?v=1"></script>
+  <script src="js/img-fallback.js?v=1"></script>
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="css/style.css?v=57" />
+  <link rel="stylesheet" href="css/reviews.css?v=2" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="rv-page">
+
+  <header class="rv-top">
+    <div class="rv-top-inner">
+      <a href="index.html" class="rv-brand" aria-label="Take it Easy home">
+        <img src="assets/logo.png" alt="" class="brand-logo" width="40" height="36" onload="this.classList.add('logo-ready')" onerror="this.onerror=null;this.classList.add('logo-off')" />
+        <span class="brand-title"><span class="bn bn1">Take</span> <span class="bn bn2">it</span> <span class="bn bn1">Easy</span></span>
+      </a>
+      <a href="index.html" class="btn btn-outline rv-back"><i class="fa-solid fa-arrow-left"></i> <span>Back to shop</span></a>
+    </div>
+  </header>
+
+  <main class="rv-main">
+    <section class="rv-hero">
+      <h1><i class="fa-solid fa-star"></i> Customer Reviews</h1>
+      <p>Real feedback from customers who received their orders. Names and order numbers are partly hidden to protect privacy.</p>
+      <div class="rv-stats" id="rvStats" hidden>
+        <div><b id="rvCount">0</b><span>reviews</span></div>
+        <div><b id="rvPhotoCount">0</b><span>with photos</span></div>
+      </div>
+    </section>
+
+    <section class="rv-tools" aria-label="Filter reviews">
+      <div class="rv-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="rvSearch" type="search" placeholder="Search reviews…" autocomplete="off" aria-label="Search reviews" />
+      </div>
+      <div class="rv-chips" role="group" aria-label="Show">
+        <button type="button" class="rv-chip active" data-filter="all">All</button>
+        <button type="button" class="rv-chip" data-filter="photos"><i class="fa-solid fa-image"></i> With photos</button>
+      </div>
+    </section>
+
+    <div id="rvGrid" class="rv-grid" aria-live="polite"></div>
+    <div id="rvState" class="rv-state" hidden></div>
+    <div class="rv-more-wrap"><button type="button" id="rvMore" class="btn btn-outline" hidden>Show more reviews</button></div>
+  </main>
+
+  <footer class="rv-foot">
+    <a class="btn btn-primary" href="index.html"><i class="fa-solid fa-bag-shopping"></i> Continue shopping</a>
+    <p>© <span id="rvYear"></span> Take it Easy.lk</p>
+  </footer>
+
+  <script src="js/api.js?v=1"></script>
+  <script src="js/reviews.js?v=2"></script>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
+</body>
+</html>

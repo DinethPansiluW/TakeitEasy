@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backend check</title>
+<body style="font:16px system-ui;max-width:560px;margin:30px auto;padding:0 16px">
+<h2>Backend check</h2><pre id="o">Checking…</pre>
+<script src="js/config.js"></script>
+<script src="js/num-input.js?v=1"></script>
+<script>
+(async()=>{const o=document.getElementById("o");
+ const url=window.TIE_API_URL;let t="URL: "+url+"\n\n";
+ try{
+  const ping=await (await fetch(url+"?action=ping")).json();
+  t+="ping: "+JSON.stringify(ping)+"\n";
+  const tr=await (await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"trackOrders",ids:["TIE-000000"]})})).json();
+  t+="trackOrders: "+JSON.stringify(tr)+"\n\n";
+  const ok=tr.ok===true&&ping.version>=13;
+  t+= ok ? "✅ NEW Code.gs is live. Tracking and faster feedback loading are ready." : "❌ OLD Code.gs is still live.\nApps Script > Deploy > Manage deployments > Edit (pencil) > Version: New version > Deploy.\n(If you made a 'New deployment' instead, put its new URL in config.js.)\nIf you use an Apps Script LIBRARY, update the library project, make a new library version, and select that version in the web-app project.";
+ }catch(e){t+="Error: "+e.message}
+ o.textContent=t;})();
+</script></body>

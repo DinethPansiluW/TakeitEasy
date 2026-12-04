@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Take it Easy | Online Store</title>
+  <meta name="referrer" content="no-referrer" />
+  <script src="js/config.js"></script>
+<script src="js/num-input.js?v=1"></script>
+  <script src="js/img-fallback.js?v=1"></script>
+  <script>
+    // start downloading the catalog NOW (in parallel with the scripts / CSS below) instead of after app.js has loaded
+    (function () { try { var u = window.TIE_API_URL; if (u && String(location.hash).indexOf("admin") < 0) { window.__tiePre = fetch(u + "?action=getAll").then(function (r) { return r.json(); }); window.__tiePre.catch(function () {}); window.__tieFeedbackPre = fetch(u + "?action=getPublicFeedbacks").then(function (r) { return r.json(); }); window.__tieFeedbackPre.catch(function () {}); } } catch (e) {} })();
+  </script>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+  <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel=\'stylesheet\'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" /></noscript>
+  <link rel="stylesheet" href="css/style.css?v=80" />
+  <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" /><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" /></noscript>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <div class="announce">Islandwide delivery. Every order is confirmed by call or WhatsApp before it ships.</div>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" onclick="showStorefront()" class="brand">
+        <img src="assets/logo.png" alt="Take it Easy logo" class="brand-logo" width="48" height="44" onload="this.classList.add('logo-ready')" onerror="this.onerror=null;this.classList.add('logo-off')" />
+        <h1 class="brand-title" id="storeBrandName"><span class="bn bn1">Take</span> <span class="bn bn2">it</span> <span class="bn bn1">Easy</span></h1>
+      </a>
+      <div class="cat-menu" id="catMenu">
+        <button type="button" id="catMenuBtn" class="btn btn-outline" onclick="toggleCatMenu(event)" aria-haspopup="true" aria-expanded="false">
+          <i class="fa-solid fa-bars-staggered"></i> <span id="catMenuLabel">Categories</span> <i class="fa-solid fa-chevron-down cat-chev"></i>
+        </button>
+        <div id="categoryTabs" class="cat-dropdown hidden"></div>
+      </div>
+      <div class="search-wrap">
+        <input id="searchInput" type="search" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)" onfocus="showSearchSuggestions()" placeholder="Search phones, laptops, SSDs, accessories" autocomplete="off" aria-label="Search products" aria-controls="searchSuggestions" aria-expanded="false" />
+        <div id="searchSuggestions" class="search-suggestions hidden" role="listbox" aria-label="Search suggestions"></div>
+        <button id="searchClear" type="button" class="search-clear hidden" onclick="clearSearch()" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
+        <span class="search-go"><i class="fa-solid fa-magnifying-glass"></i></span>
+      </div>
+      <div class="nav-actions">
+        <button id="myOrdersBtn" onclick="openTrackModal()" class="btn btn-ghost"><i class="fa-solid fa-truck-fast"></i> <span>My Orders</span><i id="myOrdersDot" class="my-orders-dot hidden" aria-label="New order update"></i></button>
+        <button onclick="openWishlistModal()" class="btn btn-icon" aria-label="Wishlist">
+          <i class="fa-regular fa-heart"></i>
+          <span id="wishCount" class="badge badge-red">0</span>
+        </button>
+        <button id="headerCartBtn" onclick="openCartModal()" class="btn btn-primary">
+          <i class="fa-solid fa-cart-shopping"></i> <span class="header-cart-label">Cart</span>
+          <span id="cartCount" class="badge badge-white">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- STOREFRONT VIEW -->
+  <main id="storefrontView">
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span><span class="shape s4"></span></div>
+        <div class="hero-left">
+        <div class="hero-text" id="heroText">
+          <h2 id="heroTitle">Big tech.<br /><strong>Bigger savings.</strong></h2>
+          <p id="heroSub">Phones, laptops, storage and accessories delivered islandwide. Apply a voucher at checkout for a discount or cheaper delivery.</p>
+          <a href="#catalogSection" class="btn btn-primary btn-lg">Shop deals</a>
+        </div>
+        <div class="hero-dots" id="heroDots"></div>
+        </div>
+        <div class="hero-cards">
+          <div class="hero-card tint-blush"><i class="fa-solid fa-tag"></i><p>Voucher discounts</p><span>Enter a voucher code at checkout and the discount is applied to your order.</span></div>
+          <div class="hero-card tint-butter"><i class="fa-solid fa-award"></i><p>Best products, top quality</p><span>Carefully selected tech at the best prices, backed by warranty.</span></div>
+          <div class="hero-card tint-lilac"><i class="fa-solid fa-credit-card"></i><p>Pay later with Koko</p><span>Split the cost of bigger purchases when you pay with Koko.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOT DEALS (discount items) -->
+    <section id="feedbacksSection" class="container main-section hidden">
+      <div class="section-heading fb-heading"><div><h2><i class="fa-solid fa-star"></i> Customer Feedbacks</h2><p>Reviews shared by our customers</p></div><a class="btn btn-outline fb-all-btn" href="reviews.html"><i class="fa-solid fa-comments"></i> <span class="fb-all-long">View all reviews</span><span class="fb-all-short">See all</span> <i class="fa-solid fa-arrow-right"></i></a></div>
+      <div class="public-feedback-carousel-controls" id="publicFeedbackControls" hidden aria-label="Review carousel controls">
+        <span class="public-feedback-carousel-hint">Swipe to explore</span>
+        <div class="public-feedback-carousel-buttons">
+          <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(-1)" aria-label="Previous reviews"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(1)" aria-label="Next reviews"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      <div id="publicFeedbackGrid" class="public-feedback-grid"><p class="muted-text">Loading customer reviews…</p></div>
+      <div class="fb-all-wrap"><a class="btn btn-primary fb-see-all" href="reviews.html" aria-label="See all customer reviews">See all <i class="fa-solid fa-arrow-right"></i></a></div>
+    </section>
+
+    <section id="dealsSection" class="container main-section deals-section hidden">
+      <div class="deals-head">
+        <h2 class="deals-title"><i class="fa-solid fa-fire"></i> Hot Deals</h2>
+        <div class="deals-arrows">
+          <button type="button" class="deals-arrow" onclick="moveDeals(-1)" aria-label="Previous deals"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="deals-arrow" onclick="moveDeals(1)" aria-label="Next deals"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+      <div id="dealsGrid" class="deals-track" aria-label="Hot deals"></div>
+    </section>
+
+    <!-- PRODUCT CATALOG SECTION -->
+    <section id="catalogSection" class="container main-section">
+      <div class="toolbar sort-only">
+        <div class="cat-strip hidden" id="catStrip">
+          <button type="button" class="cat-arrow" id="catPrev" onclick="scrollCatStrip(-1)" aria-label="Previous categories"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="cat-track" id="catTrack" role="tablist" aria-label="Categories"></div>
+          <button type="button" class="cat-arrow" id="catNext" onclick="scrollCatStrip(1)" aria-label="More categories"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <button type="button" id="oosBtn" class="oos-btn hidden" onclick="toggleOutOfStock()"></button>
+        <div class="sort-wrap">
+          <label>Sort By:</label>
+          <select id="sortSelect" onchange="renderProducts()">
+            <option value="default">Featured</option>
+            <option value="az">Name: A to Z</option>
+            <option value="za">Name: Z to A</option>
+            <option value="low-high">Price: Low to High</option>
+            <option value="high-low">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="loader" class="loader loader-skel" role="status" aria-label="Loading products">
+        <div class="product-grid"><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div><div class="sk-card" aria-hidden="true"><div class="sk-img sk-shim"></div><div class="sk-line sk-shim w60"></div><div class="sk-line sk-shim w90"></div><div class="sk-line sk-shim w40"></div><div class="sk-btns"><div class="sk-btn sk-shim"></div><div class="sk-btn sk-shim"></div></div></div></div>
+      </div>
+
+      <div id="productGrid" class="product-grid"></div>
+    </section>
+
+    <!-- PRODUCT DETAIL FULL PAGE VIEW -->
+    <section id="productDetailView" class="pd-overlay hidden" onclick="if(event.target===this)showStorefrontCatalog()">
+      <div class="pd-glass">
+      <button type="button" class="pd-close" onclick="showStorefrontCatalog()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <div class="pd">
+        <div class="pd-gallery">
+          <div id="detailMainImgWrap" class="pd-main"><img id="detailMainImg" src="" alt="" /></div>
+          <div id="detailThumbnails" class="pd-thumbs"></div>
+        </div>
+        <div class="pd-info">
+          <div class="pd-card">
+            <span id="detailCategoryPill" class="product-cat"></span>
+            <h2 id="detailTitle"></h2>
+            <p id="detailDescription" class="pd-desc"></p>
+            <div id="detailWarranty" class="pd-warranty hidden"></div>
+            <div id="detailVariantsSection" class="hidden">
+              <h4>Choose a variant</h4>
+              <div id="detailVariantsList"></div>
+            </div>
+          </div>
+          <div class="pd-buy">
+            <div class="pd-pricebox">
+              <div id="detailPriceDisplay"></div>
+              <p id="detailStockNote" class="stock-note hidden"></p>
+            </div>
+            <div class="qty-controls pd-qty pd-qty-top">
+              <button type="button" onclick="adjustDetailQty(-1)" class="qty-btn">-</button>
+              <input type="text" id="detailQtyVal" class="qty-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="1" aria-label="Quantity" onfocus="this.select()" oninput="this.value=this.value.replace(/\D/g,'')" onchange="setDetailQty(this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" />
+              <button type="button" onclick="adjustDetailQty(1)" class="qty-btn">+</button>
+            </div>
+            <div class="detail-action-row">
+              <button id="detailAddBtn" onclick="addDetailToCart(this)" class="btn detail-add-btn"><i class="fa-solid fa-cart-plus"></i> Add to cart</button>
+              <button id="detailBuyBtn" onclick="buyNowDetail()" class="btn detail-buy-btn">Buy now <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <h4><i class="fa-solid fa-circle-info"></i> About Us</h4>
+          <p id="footerAbout">Take it Easy.lk is Sri Lanka's premier online electronics and computer accessories retailer, offering top-tier tech gear, smartphones, SSDs, routers, and laptops with islandwide delivery.</p>
+        </div>
+        <div>
+          <h4><i class="fa-solid fa-headset"></i> Contact Us</h4>
+          <p><i class="fa-solid fa-phone"></i> <a id="footerPhoneLink" href="tel:+94771037673">+94 77 103 7673</a></p>
+          <p><i class="fa-brands fa-whatsapp"></i> <a id="footerWaLink" href="https://wa.me/94771037673" target="_blank" rel="noopener">+94 77 103 7673 (WhatsApp)</a></p>
+          <p><i class="fa-solid fa-envelope"></i> <a id="footerEmailLink" href="mailto:support@takeiteasy.lk">support@takeiteasy.lk</a></p>
+          <p><i class="fa-solid fa-location-dot"></i> <a id="footerAddress" href="https://www.google.com/maps/search/?api=1&amp;query=Wattala%2C%20Sri%20Lanka" target="_blank" rel="noopener noreferrer">Wattala, Sri Lanka</a></p>
+        </div>
+        <div class="footer-social-col">
+          <h4><i class="fa-solid fa-share-nodes"></i> Follow Us</h4>
+          <p>Follow <span id="footerBrandName"><span class="bn bn1">Take</span> <span class="bn bn2">it</span> <span class="bn bn1">Easy</span></span> on social media for updates and offers.</p>
+          <div id="footerSocialLinks" class="footer-social-links" aria-label="Social media links"></div>
+        </div>
+        <div>
+          <h4><i class="fa-solid fa-paper-plane"></i> Send Us an Email</h4>
+          <p>Have a question or need help? Send us an email and we will get back to you.</p>
+          <div class="footer-form">
+            <input id="footerEmailFrom" type="email" placeholder="Your email address" />
+            <textarea id="footerEmailMsg" rows="3" placeholder="Your message"></textarea>
+            <button type="button" onclick="sendFooterEmail()" class="footer-send-btn"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
+          </div>
+          <p id="footerEmailStatus" class="footer-status"></p>
+        </div>
+      </div>
+      <div class="footer-bottom">&copy; 2026 <span id="footerCopyrightName"><span class="bn bn1">Take</span> <span class="bn bn2">it</span> <span class="bn bn1">Easy</span><span class="bn-sfx">.lk</span></span>. All rights reserved. Powered by NetVerse Dev.</div>
+    </footer>
+  </main>
+
+  <!-- ADMIN PORTAL VIEW (#admin) -->
+  <section id="adminView" class="container admin-section hidden">
+    <!-- Login Box -->
+    <div id="adminLoginBox" class="login-card">
+      <div class="login-icon"><i class="fa-solid fa-lock"></i></div>
+      <h2>Admin Portal Login</h2>
+      <p>Enter your Admin Password to manage store</p>
+      <div style="position:relative">
+        <input id="adminPassInput" name="password" type="password" autocomplete="current-password" placeholder="Enter Admin Password" style="padding-right:44px" />
+        <button type="button" aria-label="Show password" title="Show password" onclick="var i=document.getElementById('adminPassInput'),s=i.type==='password';i.type=s?'text':'password';this.firstElementChild.className=s?'fa-solid fa-eye-slash':'fa-solid fa-eye'" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;color:#94a3b8;padding:6px"><i class="fa-solid fa-eye"></i></button>
+      </div>
+      <button onclick="loginAdmin()" class="btn btn-primary w-full">Access Dashboard</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+      <div class="admin-header">
+        <div>
+          <h2 id="adminPortalTitle"><span class="bn bn1">Take</span> <span class="bn bn2">it</span> <span class="bn bn1">Easy</span> — Admin Portal</h2>
+          <p>Connected to Google Sheets &amp; Google Drive</p>
+        </div>
+        <div class="admin-header-actions">
+          <button onclick="loadAllData()" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Sync Data</button>
+          <a href="#" onclick="exitAdmin(); return false;" class="btn btn-danger-soft">Exit Admin</a>
+        </div>
+      </div>
+
+      <!-- Admin Navigation Menu -->
+      <div class="admin-tabs">
+        <button onclick="switchAdminTab('ordersTab', this)" class="admin-tab-btn active">Order Manage</button>
+        <button onclick="switchAdminTab('itemsTab', this)" class="admin-tab-btn">Manage Items</button>
+        <button onclick="switchAdminTab('courierPricesTab', this)" class="admin-tab-btn">Manage Courier Prices</button>
+        <button onclick="switchAdminTab('couriersTab', this)" class="admin-tab-btn">Courier Manage</button>
+        <button onclick="switchAdminTab('courierPerformanceTab', this)" class="admin-tab-btn">Courier Performance</button>
+        <button onclick="switchAdminTab('couponsTab', this)" class="admin-tab-btn">Coupon Manage</button>
+        <button onclick="switchAdminTab('incomeTab', this)" class="admin-tab-btn">My Income</button>
+      </div>
+
+      <!-- 1. ORDER MANAGE TAB -->
+      <div id="ordersTab" class="admin-panel">
+        <div class="panel-header">
+          <h3>Customer Orders (Revenue, Cost &amp; Profit Breakdown)</h3>
+          <select id="adminOrderFilter" onchange="renderAdminOrders()">
+            <option value="All">All Statuses</option>
+            <option value="Declined">Declined</option>
+            <option value="New Order">New Order</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Order Accept">Order Accept</option>
+            <option value="Ready">Ready</option>
+            <option value="Hand over to courier">Hand over to courier</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Delivery Failed">Delivery Failed</option>
+          </select>
+        </div>
+        <div id="adminOrdersList" class="orders-list"></div>
+      </div>
+
+      <!-- 2. MANAGE ITEMS TAB (INVENTORY LIST + DEDICATED ADD/EDIT ITEM PAGE) -->
+      <div id="itemsTab" class="admin-panel hidden">
+        <!-- Sub-view A: Inventory List -->
+        <div id="itemsInventoryView">
+          <div class="panel-header">
+            <div>
+              <h3>Manage Items &amp; Variants</h3>
+              <p class="muted-text">View all products, descriptions, variant images, and prices.</p>
+            </div>
+            <button onclick="openItemEditorPage(-1)" class="btn btn-primary">
+              <i class="fa-solid fa-plus"></i> Add Item
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Photos</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Variants &amp; Images</th>
+                  <th>Price Range</th>
+                  <th>Stock</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminItemsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Dedicated Add / Edit Item Full Page -->
+        <div id="itemEditorPage" class="hidden">
+          <div class="panel-header" style="border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:20px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button type="button" onclick="closeItemEditorPage()" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-arrow-left"></i> Back to Items
+              </button>
+              <div>
+                <h3 id="itemEditorTitle" style="margin:0;">Add New Item</h3>
+                <p class="muted-text">Upload photos, write description, and configure variants with individual images.</p>
+              </div>
+            </div>
+            <button type="button" onclick="saveItemFromEditorPage()" class="btn btn-primary">
+              <i class="fa-solid fa-floppy-disk"></i> Save Item &amp; Publish
+            </button>
+          </div>
+
+          <input type="hidden" id="editorItemIndex" value="-1" />
+
+          <!-- Multiple Photos Upload -->
+          <div style="background:#f8fafc; padding:18px; border-radius:14px; border:1px solid var(--border); margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <div>
+                <h4 style="color:var(--dark-green); margin-bottom:2px;"><i class="fa-solid fa-images"></i> Product Gallery Photos</h4>
+                <p class="muted-text">Upload multiple product photos. First photo is the main cover image shown at the top.</p>
+              </div>
+              <label class="btn btn-dark btn-sm" style="cursor:pointer;">
+                <i class="fa-solid fa-camera"></i> Upload Photos
+                <input id="editorMultiPhotosInput" type="file" accept="image/*" multiple onchange="handleEditorMultiPhotos(this)" style="display:none;" />
+              </label>
+            </div>
+            <div id="editorPhotosPreviewGrid" style="display:flex; gap:12px; flex-wrap:wrap; min-height:70px; align-items:center;">
+              <p class="muted-text">No photos uploaded yet.</p>
+            </div>
+          </div>
+
+          <!-- Basic Details & Description -->
+          <div style="background:#fff; padding:18px; border-radius:14px; border:1px solid var(--border); margin-bottom:20px;">
+            <h4 style="color:var(--dark-green); margin-bottom:12px;"><i class="fa-solid fa-tag"></i> Basic Product Information &amp; Description</h4>
+            <div class="form-grid-2" style="margin-bottom: 14px;">
+              <div>
+                <label class="muted-text">Item Name *</label>
+                <input id="edItmName" type="text" placeholder="e.g. Lenovo LOQ 15 Gaming Laptop" class="w-full" />
+              </div>
+              <div>
+                <label class="muted-text">Category *</label>
+                <input id="edItmCategory" type="text" placeholder="e.g. Laptops" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Shown ONLY when the item has NO variants -->
+            <div id="edNoVariantFields" class="form-grid-4" style="margin-bottom: 14px;">
+              <div>
+                <label class="muted-text">Base Price (LKR) *</label>
+                <input id="edItmBasePrice" type="number" placeholder="325000" class="w-full" />
+              </div>
+              <div>
+                <label class="muted-text">Item Cost (LKR)</label>
+                <input id="edItmCost" type="number" placeholder="290000" class="w-full" />
+              </div>
+              <div>
+                <label class="muted-text">Weight (grams)</label>
+                <input id="edItmWeight" type="number" placeholder="2400" class="w-full" />
+              </div>
+              <div>
+                <label class="muted-text">Stock Qty</label>
+                <input id="edItmStock" type="number" placeholder="10" class="w-full" />
+              </div>
+            </div>
+            <p id="edVariantPricingNote" class="muted-text hidden" style="margin-bottom: 14px; background:#ecfdf5; border:1px solid #a7f3d0; padding:8px 12px; border-radius:8px; color:#065f46;">
+              <i class="fa-solid fa-circle-info"></i> This item has variants, so price, cost, weight and stock are taken from each variant below.
+            </p>
+
+            <div style="margin-bottom:12px;">
+              <label class="muted-text">Warranty (optional)</label>
+              <input id="edItmWarranty" type="text" placeholder="e.g. 1 Year / 6 Months / No Warranty" class="w-full" />
+            </div>
+            <div>
+              <label class="muted-text">Full Product Description *</label>
+              <textarea id="edItmDescription" rows="5" placeholder="Write full specifications, features, warranty details, and description here..." style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:14px; outline:none;"></textarea>
+            </div>
+          </div>
+
+          <!-- Variants with Image option -->
+          <div style="background:#f8fafc; padding:18px; border-radius:14px; border:1px solid var(--border); margin-bottom:20px;">
+            <h4 style="color:var(--dark-green); margin-bottom:4px;"><i class="fa-solid fa-layer-group"></i> Product Variants (Sizes, Colors, Prices &amp; Variant Images)</h4>
+            <p class="muted-text" style="margin-bottom:14px;">Add variants with individual price, cost, stock, and variant image.</p>
+
+            <div class="form-grid-3" style="margin-bottom:10px;">
+              <input id="edSubVarName" type="text" placeholder="Variant Name (e.g. Core i5 / RTX 3050)" class="w-full" />
+              <input id="edSubVarPrice" type="number" placeholder="Price (LKR)" class="w-full" />
+              <input id="edSubVarCost" type="number" placeholder="Cost (LKR)" class="w-full" />
+            </div>
+            <div class="form-grid-3" style="margin-bottom:12px;">
+              <input id="edSubVarStock" type="number" placeholder="Stock Qty" value="10" class="w-full" />
+              <input id="edSubVarWeight" type="number" placeholder="Variant Weight (grams)" value="350" class="w-full" />
+              <div>
+                <label class="muted-text" style="font-size:12px;">Variant Image (Optional)</label>
+                <input id="edSubVarImageFile" type="file" accept="image/*" class="w-full" onchange="handleVariantImageChosen(this)" />
+              </div>
+            </div>
+            <div id="edSubVarImagePreview" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;"></div>
+            <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+              <button type="button" onclick="addEditorVariantRow()" id="addVariantBtn" class="btn btn-dark">
+                <i class="fa-solid fa-plus"></i> <span id="addVariantBtnText">Add Variant</span>
+              </button>
+            </div>
+
+            <div id="editorVariantsList" class="simple-list"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:12px;">
+            <button type="button" onclick="closeItemEditorPage()" class="btn btn-outline btn-lg">Cancel</button>
+            <button type="button" onclick="saveItemFromEditorPage()" class="btn btn-primary btn-lg">
+              <i class="fa-solid fa-check-circle"></i> Save Item &amp; Publish
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. MANAGE COURIER PRICES TAB (With Add Area & Position Number at the top) -->
+      <div id="courierPricesTab" class="admin-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Manage Courier Prices &amp; Delivery Areas</h3>
+            <p class="muted-text">Add delivery areas with position number. Set 1st kg price for each courier company. <strong>If price = 0</strong>, it means that courier company does NOT deliver to that location (parcel aran yanne naha).</p>
+          </div>
+        </div>
+
+        <!-- Add Area Form -->
+        <div style="background:#f8fafc; padding:18px; border-radius:12px; border:1px solid var(--border); margin-bottom:24px;">
+          <h4 style="margin-bottom:10px; color:var(--dark-green);"><i class="fa-solid fa-map-location-dot"></i> Add New Delivery Area</h4>
+          <div class="form-grid-3" style="margin-bottom:12px;">
+            <div>
+              <label class="muted-text">Position Number *</label>
+              <input id="newAreaPosition" type="number" placeholder="e.g. 1, 2, 3" class="w-full" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label class="muted-text">Area Name *</label>
+              <input id="newAreaName" type="text" placeholder="e.g. Colombo 1-15, Gampaha, Kandy" class="w-full" />
+            </div>
+          </div>
+          <button onclick="addNewAreaWithPosition()" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Add Area &amp; Generate Courier Prices
+          </button>
+        </div>
+
+        <h4 class="sub-heading">Delivery Areas &amp; Courier Prices Matrix Table</h4>
+        <div id="adminCourierMatrixContainer"></div>
+      </div>
+
+      <!-- 4. COURIER MANAGE TAB -->
+      <div id="couriersTab" class="admin-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Courier Company Manager</h3>
+            <p class="muted-text">Add and manage courier companies with company name, additional cost for extra kg, tracking link, and COD extra fee.</p>
+          </div>
+        </div>
+
+        <div class="form-grid-4" style="margin-bottom:16px;">
+          <div>
+            <label class="muted-text">Company Name *</label>
+            <input id="curName" type="text" placeholder="e.g. Koombiyo, Daraz, SL Post" class="w-full" />
+          </div>
+          <div>
+            <label class="muted-text">Additional Cost / Extra KG (LKR)</label>
+            <input id="curExtraKg" type="number" placeholder="e.g. 100" class="w-full" />
+          </div>
+          <div>
+            <label class="muted-text">Tracking Link Base</label>
+            <input id="curTrackUrl" type="text" placeholder="https://tracking.lk?id=" class="w-full" />
+          </div>
+          <div>
+            <label class="muted-text">COD Extra Fee (Default 0)</label>
+            <input id="curCodFee" type="number" value="0" placeholder="0" class="w-full" />
+          </div>
+        </div>
+        <button onclick="submitNewCourierCompany()" class="btn btn-primary">Add Courier Company</button>
+
+        <h4 class="sub-heading">Configured Courier Companies</h4>
+        <div id="adminCouriersRateList" class="performance-editor-list"></div>
+      </div>
+
+      <!-- 5. COURIER PERFORMANCE TAB -->
+      <div id="courierPerformanceTab" class="admin-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Courier Performance &amp; Delivery Success Rates</h3>
+            <p class="muted-text">Set the delivery success rate (%) of every courier company for 1 day, 3 days and 1 week.</p>
+          </div>
+        </div>
+        <div id="courierPerformanceEditorList" class="performance-editor-list"></div>
+      </div>
+
+      <!-- 6. COUPON MANAGE TAB -->
+      <div id="couponsTab" class="admin-panel hidden">
+        <div class="koko-settings">
+          <h3 style="margin-bottom:6px;">Koko Payment Settings</h3>
+          <p class="muted-text" style="margin-bottom:12px;">When a customer pays with Koko, the service charge is added to the order total. Koko then deducts its fee from the amount we receive. New orders use these values.</p>
+          <div class="form-grid-2">
+            <div>
+              <label class="muted-text">Service charge added for the customer (%)</label>
+              <input id="kokoSurchargeInput" type="number" min="0" max="100" step="0.5" onchange="setKokoSetting('KOKO_SURCHARGE_PERCENT', this.value)" />
+            </div>
+            <div>
+              <label class="muted-text">Koko fee deducted from our payout (%)</label>
+              <input id="kokoFeeInput" type="number" min="0" max="100" step="0.5" onchange="setKokoSetting('KOKO_FEE_PERCENT', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:26px;">Coupon / Voucher Codes (Percentage, Fixed, Min Order &amp; Free Delivery)</h3>
+        <div class="form-grid-3" style="margin-bottom:12px;">
+          <input id="cpCode" type="text" placeholder="Coupon Code (e.g. SAVE10)" class="uppercase" />
+          <select id="cpType" class="w-full">
+            <option value="percentage">Percentage Discount (%)</option>
+            <option value="fixed">Fixed Amount Discount (LKR)</option>
+            <option value="free_delivery">Free Delivery</option>
+            <option value="delivery_discount">Delivery Fee Discount (LKR)</option>
+          </select>
+          <input id="cpValue" type="number" placeholder="Discount Value (e.g. 10 or 200)" />
+          <input id="cpMinOrder" type="number" placeholder="Min Order Amount (LKR, e.g. 2000)" />
+          <select id="cpVisibility" class="w-full"><option value="Private">Private — code entry only</option><option value="Public">Public — show to every customer &amp; auto-apply best offer</option></select>
+          <p class="muted-text" style="margin:4px 0;font-size:12px;align-self:center;">Public offers appear at checkout. The best eligible public coupon is applied automatically.</p>
+          <select id="cpAppliesTo" class="w-full">
+            <option value="All">Valid for ALL payment methods</option>
+            <option value="COD">Valid ONLY for Cash on Delivery (COD)</option>
+            <option value="Bank Transfer">Valid ONLY for Bank Transfer</option>
+            <option value="Koko">Valid ONLY for Koko payments</option>
+          </select>
+        </div>
+        <button onclick="submitNewCoupon()" class="btn btn-primary">Create Coupon</button>
+
+        <h4 class="sub-heading">Active Coupons</h4>
+        <div id="adminCouponsList" class="simple-list"></div>
+      </div>
+
+      <!-- 7. MY INCOME TAB -->
+      <div id="incomeTab" class="admin-panel hidden">
+        <h3>Income &amp; Profit Summary</h3>
+        <div id="incomeStats" class="stats-grid" style="margin-bottom:22px;"></div>
+        <h4 style="margin-bottom:10px;">Income Breakdown by Order</h4>
+        <p class="muted-text" style="margin-bottom:10px;">Declined orders are not counted. Delivery Failed orders have no income &mdash; only Delivery Fee + Additional Cost is counted as a loss. You can edit the Additional Cost of any order here.</p>
+        <div id="incomeOrdersTable" style="overflow-x:auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLOATING PINK CHAT & PHOTO ATTACH WIDGET -->
+  <!-- CART & CHECKOUT MODAL -->
+  <div id="cartModal" class="modal hidden" onclick="if(event.target===this)closeModal('cartModal')">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div class="checkout-head-left"><button type="button" id="checkoutBackBtn" onclick="goCheckoutBack()" class="btn btn-outline btn-sm hidden"><i class="fa-solid fa-arrow-left"></i> Back</button><h3 id="cartPageTitle"><i class="fa-solid fa-cart-shopping"></i> Your Shopping Cart</h3></div>
+        <button onclick="closeModal('cartModal')" class="btn btn-outline btn-sm"><i class="fa-solid fa-xmark"></i> Close</button>
+      </div>
+
+      <!-- Step 1: Cart Items -->
+      <div id="checkoutStep1">
+        <div id="cartStockBanner" class="cart-stock-banner hidden"></div>
+        <div id="cartSelectBar" class="cart-select-bar hidden">
+          <button type="button" id="cartSelectAllBtn" onclick="toggleSelectAll()" class="btn btn-outline btn-sm"><i class="fa-solid fa-square-check"></i> Select all</button>
+          <span id="cartSelectedCount" class="muted-text"></span>
+        </div>
+        <div id="cartItemsContainer" class="cart-list"></div>
+        <div class="summary-box">
+          <div class="summary-row"><span>Subtotal:</span><strong id="cartSubtotal">LKR 0</strong></div>
+          <div id="cartSavedRow" class="summary-row saved-row hidden"><span><i class="fa-solid fa-tags"></i> You save (item discounts):</span><strong id="cartSaved">LKR 0</strong></div>
+          <div class="summary-row muted-text"><span>Total Parcel Weight:</span><span id="cartWeight">0 g</span></div>
+        </div>
+        <button id="proceedCheckoutBtn" onclick="showVerificationNotice()" class="btn btn-primary w-full btn-lg">Proceed to Checkout</button>
+      </div>
+
+      <!-- Step 2: Important Confirmation Notice -->
+      <div id="checkoutNoticeStep" class="hidden notice-step">
+        <div class="notice-icon"><i class="fa-solid fa-phone-volume"></i></div>
+        <div class="notice-box">
+          <div class="notice-free" role="note">
+            <div class="notice-free-tag"><i class="fa-solid fa-triangle-exclamation"></i> Important &middot; කරුණාකර අනිවාර්යයෙන් කියවන්න</div>
+            <p class="notice-free-en"><b class="hl">No payment is taken.</b> We do not charge any money when we receive this order, and we are not collecting the item price or the delivery cost at this step. This only sends us your order details. Our team will call you to confirm, and payment is arranged only after that.</p>
+            <p class="notice-free-si" lang="si"><b class="hl">කිසිදු මුදලක් අය කරන්නේ නැත.</b> මෙම ඇණවුම ලබාගැනීමේදී අපි කිසිදු මුදලක් අය කරන්නේ නැත. භාණ්ඩවල වටිනාකම හෝ බෙදාහැරීමේ (Delivery) ගාස්තුව මෙම අවස්ථාවේදී අප අය කරන්නේ නැත. මෙයින් ඔබගේ ඇණවුම පිළිබඳ විස්තර පමණක් අපට ලැබේ. අපගේ කණ්ඩායම ඔබව අමතා තහවුරු කරගත් පසුව පමණක් ගෙවීම් පිළිබඳව කතා කරනු ඇත.</p>
+          </div>
+        </div>
+        <label class="notice-agree" for="noticeAgree">
+          <input type="checkbox" id="noticeAgree" onchange="onNoticeAgreeChange()" />
+          <span><b lang="si">මම කියවා තේරුම් ගත්තා</b> <em>I read and understand</em></span>
+        </label>
+        <div class="notice-actions">
+          <button onclick="backToCart()" class="btn btn-outline">Back</button>
+          <button id="noticeContinueBtn" onclick="goToCourierStep()" class="btn btn-primary" disabled>Accept &amp; Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: District, Courier & Payment Selection -->
+      <div id="checkoutStep3" class="hidden step-stack">
+        <div class="form-group">
+          <label>Delivery Method *</label>
+          <div class="radio-grid-2">
+            <label class="radio-card">
+              <input type="radio" name="deliveryMethod" value="Delivery" checked onchange="onDeliveryMethodChange()" />
+              <span><i class="fa-solid fa-truck-fast"></i> Courier Delivery</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="deliveryMethod" value="Pickup" onchange="onDeliveryMethodChange()" />
+              <span><i class="fa-solid fa-store"></i> Store Pickup</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="pickupBlock" class="pickup-box hidden">
+          <strong><i class="fa-solid fa-location-dot"></i> Pickup Location</strong>
+          <p id="pickupAddressText" class="pickup-addr"></p>
+          <a id="pickupMapLink" href="#" target="_blank" rel="noopener" class="btn btn-dark btn-sm"><i class="fa-solid fa-map-location-dot"></i> Open in Google Maps</a>
+          <p class="muted-text" style="margin-top:8px;">No delivery charge for store pickup. We will call / WhatsApp you when your order is ready to collect.</p>
+        </div>
+
+        <div id="deliveryAreaBlock" class="form-group">
+          <label>Select Delivery District *</label>
+          <select id="districtSelect" onchange="clearDistrictError();calculateCourierRates()">
+            <option value="">-- Choose your district --</option>
+          </select>
+          <div id="districtError" class="field-error hidden" role="alert"><i class="fa-solid fa-circle-exclamation"></i> Required: please choose your district to continue. · දිස්ත්‍රික්කය තෝරන්න.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Method *</label>
+          <div class="radio-grid-2">
+            <label class="radio-card" id="codPaymentCard">
+              <input type="radio" name="payMethod" value="COD" checked onchange="calculateCourierRates()" />
+              <span><i class="fa-solid fa-money-bill-wave payment-method-icon" aria-hidden="true"></i><span id="codLabel">Cash on Delivery (COD)</span></span>
+            </label>
+            <label class="radio-card" id="pickupPaymentCard">
+              <input type="radio" name="payMethod" value="Pickup Payment" onchange="calculateCourierRates()" />
+              <span><i class="fa-solid fa-money-bill-transfer payment-method-icon" aria-hidden="true"></i>Cash / Bank Transfer at Pickup</span>
+              <em class="pay-discount-tag hidden" data-bank-discount></em>
+            </label>
+            <label class="radio-card" id="deliveryBankCard">
+              <input type="radio" name="payMethod" value="Bank Transfer" onchange="calculateCourierRates()" />
+              <span><i class="fa-solid fa-building-columns payment-method-icon" aria-hidden="true"></i>Bank Transfer</span>
+              <em class="pay-discount-tag hidden" data-bank-discount></em>
+            </label>
+            <label class="radio-card radio-card-wide">
+              <input type="radio" name="payMethod" value="Koko" onchange="calculateCourierRates()" />
+              <span><i class="fa-solid fa-wallet payment-method-icon" aria-hidden="true"></i>Koko &mdash; Buy Now, Pay Later <span id="kokoCardPct" class="koko-badge">+14%</span></span>
+            </label>
+          </div>
+          <p id="kokoNote" class="koko-note hidden">Paying with Koko adds a <strong id="kokoNotePct">14%</strong> service charge to your total.</p>
+        </div>
+
+        <div id="courierBlock" class="form-group">
+          <label>Select Courier Company *</label>
+          <div id="courierOptionsList" class="courier-options">
+            <p class="muted-text">Please select an area first to view available courier options.</p>
+          </div>
+          <div id="courierError" class="field-error hidden" role="alert"><i class="fa-solid fa-circle-exclamation"></i> Required: please choose a courier company to continue. &middot; කුරියර් සමාගමක් තෝරන්න.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Coupon / Voucher Code</label>
+          <div class="coupon-row" style="margin:6px 0 0;">
+            <input id="couponInput" type="text" placeholder="Have a coupon code?" class="uppercase" />
+            <button type="button" onclick="applyCoupon()" class="btn btn-dark">Apply</button>
+          </div>
+          <p id="couponMsg" class="coupon-msg"></p>
+          <div id="publicCouponSection" class="public-coupon-section hidden"><div class="public-coupon-heading"><strong>Available offers</strong><span>Tap a coupon to apply</span></div><div id="publicCouponList" class="public-coupon-list"></div></div>
+        </div>
+
+        <div class="summary-box summary-green">
+          <div class="summary-row"><span>Items Total:</span><span id="step3ItemsTotal">LKR 0</span></div>
+          <div id="step3SavedRow" class="summary-row saved-row hidden"><span><i class="fa-solid fa-tags"></i> Saved on discounted items:</span><strong id="step3Saved">LKR 0</strong></div>
+          <div id="step3DiscountRow" class="summary-row text-green hidden"><span>Voucher Discount:</span><span id="step3Discount">- LKR 0</span></div>
+          <div class="summary-row"><span id="step3CourierLabel">Courier Charge:</span><span><strong id="step3CourierName">Not selected</strong> <span id="step3CourierFee">LKR 0</span></span></div>
+          <div id="step3KokoRow" class="summary-row hidden"><span id="step3KokoLabel">Koko Service Charge:</span><span id="step3Koko">LKR 0</span></div>
+          <p id="step3CouponNote" class="coupon-msg hidden"></p>
+          <div class="summary-row grand-total">
+            <span>Grand Total:</span><span id="step3GrandTotal">LKR 0</span>
+          </div>
+        </div>
+
+        <button id="step3NextBtn" onclick="goToPersonalStep()" class="btn btn-primary w-full btn-lg">Next: Enter Delivery Details</button>
+      </div>
+
+      <!-- Step 4: Personal Details -->
+      <div id="checkoutStep4" class="hidden step-stack">
+        <h4 id="step4Title">Customer Delivery Details</h4>
+        <input id="custName" type="text" placeholder="Full Name *" />
+        <input id="custAddress" type="text" placeholder="Full Delivery Address *" />
+        <div id="custLocationBlock" class="step-stack">
+          <div class="form-group">
+            <input id="custCity" type="text" maxlength="60" placeholder="City / Town *" autocomplete="address-level2" />
+          </div>
+        </div>
+        <input id="custPhone" type="tel" inputmode="tel" maxlength="20" placeholder="WhatsApp Number * (e.g. 0771234567)" autocomplete="tel" onblur="checkWhatsAppField()" />
+        <p id="custPhoneErr" class="field-err hidden"></p>
+        <input id="custPhone2" type="tel" inputmode="tel" maxlength="20" placeholder="Second Phone Number (optional)" autocomplete="off" onblur="checkPhone2Field()" />
+        <p id="custPhone2Err" class="field-err hidden"></p>
+        <div class="order-note">
+          <p class="notice-en">Please note that all orders placed through Checkout will be verified before processing. Our team will contact you via a phone call or WhatsApp to confirm your order. Please answer the call or reply to our WhatsApp message to ensure your order is successfully confirmed.</p>
+          <p class="notice-si" lang="si">Checkout හරහා ලබාදෙන සියලුම ඇණවුම් තහවුරු කිරීම සඳහා අප ඔබව දුරකථන ඇමතුමකින් හෝ WhatsApp මගින් සම්බන්ධ කරගනු ඇත. ඔබගේ ඇණවුම තහවුරු කර ගැනීමට එම ඇමතුමට පිළිතුරු ලබාදීම හෝ WhatsApp පණිවිඩයට ප්‍රතිචාර දැක්වීම අත්‍යවශ්‍ය වේ.</p>
+        </div>
+        <button id="finalOrderBtn" onclick="finalizeOrder()" class="btn btn-whatsapp w-full btn-lg">
+          <i class="fa-brands fa-whatsapp"></i> Confirm Order &amp; Send to WhatsApp
+        </button>
+      </div>
+
+      <!-- Step 5: Details received -> Order ID -> WhatsApp -->
+      <div id="checkoutSuccessStep" class="hidden step-stack">
+        <div class="order-sent-banner">
+          <i class="fa-solid fa-circle-check"></i>
+          <div>
+            <strong>Your details have been received!</strong>
+            <p>Your order is saved successfully. Your complete order details are ready below and will also open in WhatsApp. Save your Order ID to track the order and payment slip.</p>
+          </div>
+        </div>
+
+        <div class="order-id-box">
+          <span class="muted-text">Your Order ID</span>
+          <strong id="successOrderId">TIE-000000</strong>
+          <button type="button" onclick="copyOrderId()" id="copyIdBtn" class="btn btn-outline btn-sm"><i class="fa-regular fa-copy"></i> Copy this ID</button>
+          <p class="muted-text">&#128248; Please take a screenshot or copy this Order ID. You need it to track your order.</p>
+        </div>
+        <div id="successSlipUpload" class="slip-card hidden">
+          <div class="slip-head"><span class="slip-ico"><i class="fa-solid fa-building-columns"></i></span><div><strong>Bank transfer details</strong></div></div>
+          <div id="successBankDetails" class="bank-box hidden"></div>
+        </div>
+
+        <p class="muted-text" style="text-align:center;">After you copy or screenshot your Order ID, click the button below to continue to WhatsApp.</p>
+        <a id="openWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-full">
+          <i class="fa-brands fa-whatsapp"></i> I have saved my Order ID &mdash; Continue to WhatsApp
+        </a>
+
+        <div class="wa-fallback">
+          <h4>WhatsApp did not open?</h4>
+          <p class="muted-text">No problem. Copy the message below and send it to our WhatsApp number <strong id="successSellerNumber"></strong>.</p>
+          <textarea id="orderMessageText" readonly rows="12"></textarea>
+          <button type="button" onclick="copyOrderMessage()" id="copyMsgBtn" class="btn btn-primary w-full"><i class="fa-regular fa-copy"></i> Copy Message</button>
+        </div>
+
+        <button type="button" onclick="closeModal('cartModal')" class="btn btn-outline w-full">Back to Shop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRACK & MANAGE ORDERS MODAL -->
+  <div id="trackModal" class="modal hidden" onclick="if(event.target===this)closeModal('trackModal')">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-truck-fast"></i> Track &amp; Manage Orders</h3>
+        <button onclick="closeModal('trackModal')" class="close-btn">&times;</button>
+      </div>
+      <div id="trackBody"></div>
+    </div>
+  </div>
+
+  <!-- WISHLIST MODAL -->
+  <div id="wishlistModal" class="modal hidden" onclick="if(event.target===this)closeModal('wishlistModal')">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>My Wishlist</h3>
+        <button onclick="closeModal('wishlistModal')" class="close-btn">&times;</button>
+      </div>
+      <div id="wishlistContainer" class="simple-list"></div>
+    </div>
+  </div>
+
+  <script src="js/img-compress.js?v=1"></script>
+  <script src="js/api.js?v=1"></script>
+  <script src="js/near-cities.js?v=4"></script>
+  <script src="js/img-zoom.js?v=1"></script>
+  <script src="js/app.js?v=72"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+/* All Reviews page (reviews.html). Variables / fonts / buttons come from style.css */
+.rv-page{min-height:100vh;display:flex;flex-direction:column}
+.rv-top{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 0 var(--border)}
+.rv-top-inner{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rv-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.rv-brand .brand-title{font-size:21px;margin:0}
+.rv-back{padding:10px 16px;font-size:13px}
+
+.rv-main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+.rv-hero{background:#fff;border:1px solid var(--border);border-radius:28px;padding:30px 28px;box-shadow:0 4px 18px rgba(20,60,55,.05);text-align:center}
+.rv-hero h1{font-size:clamp(26px,4.2vw,38px);letter-spacing:-.03em;color:#0e3f38;margin-bottom:8px}
+.rv-hero h1 i{color:#e6a817;margin-right:6px}
+.rv-hero p{color:var(--muted,#64748b);font-size:14px;max-width:560px;margin:0 auto}
+.rv-stats{display:flex;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.rv-stats div{background:var(--mist,rgba(18,32,31,.05));border-radius:16px;padding:10px 22px;display:flex;flex-direction:column;align-items:center;min-width:110px}
+.rv-stats b{font-size:22px;color:#0e3f38;line-height:1.2}
+.rv-stats span{font-size:12px;color:var(--muted,#64748b)}
+
+.rv-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 18px}
+.rv-search{position:relative;flex:1 1 260px}
+.rv-search i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted,#64748b);font-size:14px;pointer-events:none}
+.rv-search input{width:100%;height:46px;padding:0 16px 0 42px;border-radius:99px;border:1px solid var(--border);background:#fff;font-size:14px;outline:none;-webkit-appearance:none;appearance:none}
+.rv-search input:focus{border-color:#0f8f6f}
+.rv-chips{display:flex;gap:8px}
+.rv-chip{height:42px;padding:0 18px;border-radius:99px;border:1px solid var(--border);background:#fff;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+.rv-chip.active{background:#0f8f6f;border-color:#0f8f6f;color:#fff}
+
+.rv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.rv-card{background:#fff;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left;
+  box-shadow:0 4px 16px rgba(20,60,55,.05);transition:transform .18s,box-shadow .18s;animation:rvIn .35s ease both}
+.rv-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,60,55,.11)}
+.rv-card:focus-visible{outline:2px solid #0f8f6f;outline-offset:2px}
+@keyframes rvIn{from{opacity:0;transform:translateY(10px)}}
+.rv-head{display:flex;align-items:center;gap:11px;min-width:0}
+.rv-avatar{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#0e3f38;background:#d3ebe6}
+.rv-card:nth-child(3n+2) .rv-avatar{background:#e5def9}
+.rv-card:nth-child(3n) .rv-avatar{background:#fde9d4}
+.rv-who{min-width:0;flex:1}
+.rv-who b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-who span{display:block;font-size:12px;color:var(--muted,#64748b)}
+.rv-badge{flex:0 0 auto;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:#d9f3e3;color:#14663d;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.rv-text{font-size:14px;line-height:1.65;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin:0}
+.rv-photos{display:flex;gap:8px;flex-wrap:wrap}
+.rv-photos img,.rv-extra{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#eef2f4;cursor:zoom-in}
+.rv-extra{display:grid;place-items:center;font-weight:700;font-size:13px;color:#0e3f38;background:var(--mist,rgba(18,32,31,.06));cursor:pointer}
+.rv-read{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(15,143,111,.28);background:rgba(15,143,111,.09);color:#0e3f38;font-size:12px;font-weight:600;line-height:1}
+.rv-card:hover .rv-read{background:#0f8f6f;color:#fff;border-color:#0f8f6f}
+.rv-read i{font-size:10px}
+
+.rv-skel{height:200px;border-radius:22px;background:linear-gradient(100deg,#e9eef0 30%,#f6f9fa 50%,#e9eef0 70%);background-size:200% 100%;animation:skShim 1.2s linear infinite}
+.rv-state{text-align:center;padding:48px 20px;color:var(--muted,#64748b);background:#fff;border:1px solid var(--border);border-radius:24px}
+.rv-state i{font-size:30px;display:block;margin-bottom:10px;color:#0f8f6f}
+.rv-state .btn{margin-top:14px}
+.rv-more-wrap{display:flex;justify-content:center;margin-top:22px}
+.rv-foot{text-align:center;padding:10px 20px 34px;color:var(--muted,#64748b);font-size:13px}
+.rv-foot p{margin-top:12px}
+
+/* detail pop-up */
+.rv-modal{position:fixed;inset:0;z-index:2000;background:rgba(18,50,46,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.rv-dialog{position:relative;background:#fff;border-radius:28px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:26px;box-shadow:0 30px 80px rgba(10,40,36,.3);animation:popIn .2s ease-out}
+.rv-close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:0;background:#f1f3f3;font-size:20px;cursor:pointer;color:var(--ink)}
+.rv-dialog .rv-head{padding-right:44px;margin-bottom:14px}
+.rv-dialog .rv-text{display:block;-webkit-line-clamp:unset;font-size:15px;white-space:pre-wrap}
+.rv-dialog .rv-photos{margin-top:16px;gap:10px}
+.rv-dialog .rv-photos img{width:calc((100% - 20px)/3);height:auto;aspect-ratio:1;border-radius:14px}
+.rv-zoom{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.rv-zoom img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain}
+.rv-zoom button{position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;cursor:pointer}
+
+@media(max-width:980px){.rv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+  .rv-top-inner{padding:8px 14px}.rv-brand .brand-title{font-size:18px}.rv-back span{display:none}.rv-back{padding:10px 14px}
+  .rv-main{padding:18px 14px 30px}
+  .rv-hero{padding:22px 16px;border-radius:22px}
+  .rv-grid{grid-template-columns:1fr;gap:12px}
+  .rv-chips{width:100%}.rv-chip{flex:1;justify-content:center}
+  .rv-dialog{padding:20px;border-radius:22px}
+}
+@media(prefers-reduced-motion:reduce){.rv-card,.rv-skel,.rv-dialog{animation:none}}
+
+/* Review photos: soft shimmer box until the photo arrives (so slow networks never show blank / broken gaps) */
+img.fb-img:not(.is-loaded){background:linear-gradient(100deg,#e9eef0 30%,#f6f9fa 50%,#e9eef0 70%);background-size:200% 100%;animation:fbShim 1.1s linear infinite}
+img.fb-img.is-loaded{animation:fbFade .25s ease-out}
+@keyframes fbShim{to{background-position:-200% 0}}
+@keyframes fbFade{from{opacity:.4}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){img.fb-img:not(.is-loaded),img.fb-img.is-loaded{animation:none}}
