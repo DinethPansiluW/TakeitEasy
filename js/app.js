@@ -209,6 +209,22 @@ function publicFeedbackThumbUrl(url, width = 160) {
   return value;
 }
 
+
+// Home page order: reviews that have photos come first, mixed with text-only ones (photo, text, photo, text ...).
+// Each group is shuffled, so a different set of reviews leads on every visit.
+function mixFeedbacksByPhoto(rows) {
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const hasPhoto = f => Array.isArray(f.ImagesJSON) && f.ImagesJSON.length > 0;
+  const withPhoto = shuffle(rows.filter(hasPhoto));
+  const noPhoto = shuffle(rows.filter(f => !hasPhoto(f)));
+  const out = [];
+  while (withPhoto.length || noPhoto.length) {
+    if (withPhoto.length) out.push(withPhoto.shift());
+    if (noPhoto.length) out.push(noPhoto.shift());
+  }
+  return out;
+}
+
 function renderPublicFeedbacks(rows) {
   const host = document.getElementById("publicFeedbackGrid");
   const section = document.getElementById("feedbacksSection");
@@ -218,7 +234,7 @@ function renderPublicFeedbacks(rows) {
   const sig = JSON.stringify(nextRows);
   if (sig === publicFeedbackSig && host.querySelector(".public-feedback-card")) { section.classList.remove("hidden"); return; }
   publicFeedbackSig = sig;
-  publicFeedbackRows = nextRows;
+  publicFeedbackRows = mixFeedbacksByPhoto(nextRows);
   publicFeedbackActiveIndex = Math.max(0, Math.min(publicFeedbackActiveIndex, publicFeedbackRows.length - 1));
   host.classList.remove("is-skeleton");
   if (!publicFeedbackRows.length) {
@@ -326,12 +342,10 @@ function updatePublicFeedbackCarouselControls() {
   const host = document.getElementById("publicFeedbackGrid");
   const controls = document.getElementById("publicFeedbackControls");
   if (!host || !controls) return;
-  const desktopCylinder = window.matchMedia && window.matchMedia("(min-width: 768px)").matches && publicFeedbackRows.length > 2;
+  const desktopCylinder = false; // 3D carousel removed: desktop uses the same flat swipe/scroll cards as mobile
   host.classList.toggle("is-3d-cylinder", !!desktopCylinder);
   const canNavigate = desktopCylinder || publicFeedbackRows.length > publicFeedbackPageSize(host);
   controls.hidden = !canNavigate;
-  const hint = controls.querySelector(".public-feedback-carousel-hint");
-  if (hint) hint.textContent = desktopCylinder ? "Rotate the review carousel" : "Swipe to explore";
   if (desktopCylinder) {
     host.scrollLeft = 0;
     updatePublicFeedbackCylinder();
@@ -347,6 +361,7 @@ function updatePublicFeedbackCarouselControls() {
       card.style.pointerEvents = "";
     });
   }
+  ensureFeedbackLoop();
 }
 
 function updatePublicFeedbackCylinder() {
@@ -388,6 +403,11 @@ function movePublicFeedback(direction) {
   const gap = parseFloat(getComputedStyle(host).gap) || 12;
   const pageSize = publicFeedbackPageSize(host);
   const step = (first.getBoundingClientRect().width + gap) * pageSize;
+  if (fbLoopW > 0) {   // looping rail: step forward/back smoothly, wrapping seamlessly
+    if (direction < 0 && host.scrollLeft < step) host.scrollTo({ left: host.scrollLeft + fbLoopW, behavior: "instant" });
+    host.scrollBy({ left: direction > 0 ? step : -step, behavior: "smooth" });
+    return;
+  }
   const max = Math.max(0, host.scrollWidth - host.clientWidth);
   if (max <= 3) return;
   const current = host.scrollLeft;
@@ -396,6 +416,118 @@ function movePublicFeedback(direction) {
 }
 
 window.addEventListener("resize", updatePublicFeedbackCarouselControls, { passive: true });
+
+// Desktop: drag the review cards with the mouse (grab / hand cursor). Smooth: follows the mouse 1:1, then glides to a stop (inertia).
+(function () {
+  const host = document.getElementById("publicFeedbackGrid");
+  if (!host) return;
+  let down = false, moved = false, startX = 0, startLeft = 0, lastX = 0, lastT = 0, vel = 0, raf = 0;
+  function stopGlide() { if (raf) { cancelAnimationFrame(raf); raf = 0; } host.classList.remove("is-gliding"); }
+  function glide() {
+    host.classList.add("is-gliding");
+    let prev = performance.now();
+    (function step(now) {
+      const dt = Math.min(32, now - prev); prev = now;
+      const before = host.scrollLeft;
+      host.scrollLeft = before + vel * dt;
+      vel *= Math.pow(0.94, dt / 16);                      // friction
+      if (Math.abs(vel) < 0.02 || host.scrollLeft === before) { stopGlide(); return; }
+      raf = requestAnimationFrame(step);
+    })(prev);
+  }
+  host.addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    stopGlide();
+    down = true; moved = false; startX = e.pageX; startLeft = host.scrollLeft; lastX = e.pageX; lastT = performance.now(); vel = 0;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!down) return;
+    const dx = e.pageX - startX;
+    if (!moved && Math.abs(dx) > 5) { moved = true; host.classList.add("is-dragging"); }
+    if (moved) {
+      e.preventDefault();
+      host.scrollLeft = startLeft - dx;
+      const now = performance.now(), dt = now - lastT;
+      if (dt > 0) vel = vel * 0.6 + ((lastX - e.pageX) / dt) * 0.4;   // px per ms, smoothed
+      lastX = e.pageX; lastT = now;
+    }
+  });
+  function end() {
+    if (!down) return;
+    down = false;
+    if (moved) {
+      host.classList.remove("is-dragging");
+      if (performance.now() - lastT > 80) vel = 0;           // paused before letting go -> no glide
+      if (Math.abs(vel) > 0.05) glide();
+      // a drag must not open the review the mouse ended on
+      const block = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      host.addEventListener("click", block, { capture: true, once: true });
+      setTimeout(() => host.removeEventListener("click", block, true), 0);
+    }
+  }
+  window.addEventListener("mouseup", end);
+  host.addEventListener("mouseleave", () => { if (down && moved) end(); });
+  host.addEventListener("wheel", stopGlide, { passive: true });
+  host.addEventListener("dragstart", e => e.preventDefault()); // stop photos being "dragged out"
+})();
+
+// Auto-play: the reviews glide continuously and smoothly (like a ticker) and loop forever, never jumping or stopping at the end.
+// They only ease to a halt while the mouse is over them / being dragged / touched / a review is open, then ease back up to speed.
+let fbLoopW = 0;   // width of one full set of reviews (the clones after it make the loop seamless)
+function ensureFeedbackLoop() {
+  const host = document.getElementById("publicFeedbackGrid");
+  if (!host) return;
+  host.querySelectorAll(".public-feedback-card.is-clone").forEach(c => c.remove());
+  host.classList.remove("is-marquee");
+  fbLoopW = 0;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cards = host.querySelectorAll(".public-feedback-card");
+  if (cards.length < 2 || !host.clientWidth) return;
+  const gap = parseFloat(getComputedStyle(host).gap) || 12;
+  const last = cards[cards.length - 1];
+  const setW = last.offsetLeft + last.offsetWidth - cards[0].offsetLeft + gap;
+  if (setW < host.clientWidth + 8) return;                 // everything already fits -> nothing to scroll
+  Array.from(cards).forEach(c => {
+    const k = c.cloneNode(true);
+    k.classList.add("is-clone"); k.setAttribute("aria-hidden", "true"); k.tabIndex = -1;
+    host.appendChild(k);
+  });
+  fbLoopW = setW;
+  host.classList.add("is-marquee");
+}
+(function () {
+  const host = document.getElementById("publicFeedbackGrid");
+  const section = document.getElementById("feedbacksSection");
+  if (!host || !section) return;
+  const SPEED = 38;                       // pixels per second
+  let hovering = false, inView = true, pausedUntil = 0, pos = 0, factor = 0, prev = 0;
+  const pause = ms => { pausedUntil = Date.now() + ms; };
+  host.addEventListener("mouseenter", () => { hovering = true; });
+  host.addEventListener("mouseleave", () => { hovering = false; });
+  host.addEventListener("touchstart", () => pause(4000), { passive: true });
+  host.addEventListener("wheel", () => pause(4000), { passive: true });
+  host.addEventListener("keydown", () => pause(4000));
+  const controls = document.getElementById("publicFeedbackControls");
+  if (controls) controls.addEventListener("click", () => pause(4000));
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { inView = es[0].isIntersecting; }).observe(host);
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(50, now - (prev || now)); prev = now;
+    const idle = document.hidden || hovering || !inView || Date.now() < pausedUntil ||
+      host.classList.contains("is-dragging") || host.classList.contains("is-gliding") ||
+      section.classList.contains("hidden") || !!document.querySelector(".public-feedback-modal");
+    const target = (!idle && fbLoopW > 0) ? 1 : 0;
+    factor += (target - factor) * Math.min(1, dt / 350);   // ease in / out, never an abrupt stop or start
+    if (fbLoopW <= 0) return;
+    if (Math.abs(host.scrollLeft - pos) > 2) pos = host.scrollLeft;   // somebody scrolled it themselves -> follow
+    if (factor < 0.002) return;
+    pos += SPEED * factor * dt / 1000;
+    if (pos >= fbLoopW) pos -= fbLoopW;                      // seamless wrap: the clones look identical to the start
+    host.scrollTo({ left: pos, behavior: "instant" });
+  }
+  requestAnimationFrame(frame);
+})();
+
 
 function openPublicFeedbackDetails(index) {
   const f = publicFeedbackRows[index]; if (!f) return;

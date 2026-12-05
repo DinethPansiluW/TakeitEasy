@@ -1697,9 +1697,14 @@ html{scrollbar-width:thin;scrollbar-color:#b9bdc9 transparent}
 .public-feedback-grid.is-3d-cylinder .public-feedback-more{font-size:11px;margin-top:8px}
 .public-feedback-carousel-controls{position:relative;z-index:30}
 @media(min-width:768px){
-  .public-feedback-carousel-controls{max-width:1120px;margin:6px auto 0;padding:0 4px}
-  .public-feedback-carousel-button{width:40px;height:40px;flex-basis:40px}
+  .public-feedback-carousel-controls{margin:6px 2px 0;padding:0}
+  .public-feedback-carousel-button{width:38px;height:38px;flex-basis:38px}
   .public-feedback-carousel-hint{font-size:12px}
+  /* Desktop: same flat swipe/scroll cards as mobile, just a bit wider */
+  .public-feedback-card{flex:0 0 clamp(230px,23vw,290px);min-height:170px;padding:14px;border-radius:16px;animation:none}
+  .public-feedback-card p{font-size:13px;line-height:1.45;min-height:56px}
+  .public-feedback-meta b{font-size:13px}
+  .public-feedback-meta span{font-size:11px}
 }
 @media(max-width:767px){
   .public-feedback-grid.is-3d-cylinder{display:flex;height:auto;min-height:0;perspective:none;transform-style:flat;overflow-x:auto;overflow-y:hidden;padding:4px 1px 10px;margin-top:7px}
@@ -2424,3 +2429,37 @@ body:has(#productDetailView:not(.hidden)) .cart-toast.warn{
 .tie-confirm-btns{display:flex;gap:10px;justify-content:flex-end}
 .tie-confirm-yes{background:#c0233b;color:#fff;border:0;border-radius:10px;font-weight:700;padding:8px 14px;cursor:pointer}
 .tie-confirm-yes:hover{background:#a51d33}
+
+/* Desktop mouse-drag on review cards: hand cursor */
+@media(hover:hover) and (pointer:fine){
+  .public-feedback-grid{cursor:grab}
+  .public-feedback-grid .public-feedback-card{cursor:grab}
+  .public-feedback-grid.is-dragging,.public-feedback-grid.is-dragging .public-feedback-card{cursor:grabbing;user-select:none;-webkit-user-select:none}
+  .public-feedback-grid.is-dragging{scroll-snap-type:none;scroll-behavior:auto}
+  .public-feedback-grid.is-dragging .public-feedback-card{pointer-events:none}
+}
+
+/* Review arrows sit under the "View all reviews" button (right side); the "Swipe to explore" text is gone */
+.fb-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.fb-side .public-feedback-carousel-controls{margin:0;padding:0;max-width:none;justify-content:flex-end}
+@media(max-width:767px){
+  .fb-side{gap:6px}
+  .fb-side .public-feedback-carousel-button{width:28px;height:28px;flex-basis:28px;font-size:11px}
+}
+
+/* Desktop: "View all reviews" button sits on the same row, to the left of the arrows */
+@media(min-width:768px){
+  .fb-side{flex-direction:row;align-items:center;gap:12px}
+}
+
+/* Smooth scrolling for the review rail */
+.public-feedback-grid{scroll-behavior:smooth;overscroll-behavior-x:contain}
+.public-feedback-grid.is-gliding{scroll-snap-type:none;scroll-behavior:auto}
+@media(hover:hover) and (pointer:fine){
+  /* mouse users: no snap "jumps" - free, smooth movement (arrows / auto-play still glide card by card) */
+  .public-feedback-grid{scroll-snap-type:none}
+}
+@media(prefers-reduced-motion:reduce){.public-feedback-grid{scroll-behavior:auto}}
+
+/* Continuous ticker mode: no snapping while the reviews glide */
+.public-feedback-grid.is-marquee{scroll-snap-type:none!important}

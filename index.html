@@ -82,14 +82,12 @@
 
     <!-- HOT DEALS (discount items) -->
     <section id="feedbacksSection" class="container main-section hidden">
-      <div class="section-heading fb-heading"><div><h2><i class="fa-solid fa-star"></i> Customer Feedbacks</h2><p>Reviews shared by our customers</p></div><a class="btn btn-outline fb-all-btn" href="reviews.html"><i class="fa-solid fa-comments"></i> <span class="fb-all-long">View all reviews</span><span class="fb-all-short">See all</span> <i class="fa-solid fa-arrow-right"></i></a></div>
-      <div class="public-feedback-carousel-controls" id="publicFeedbackControls" hidden aria-label="Review carousel controls">
-        <span class="public-feedback-carousel-hint">Swipe to explore</span>
-        <div class="public-feedback-carousel-buttons">
-          <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(-1)" aria-label="Previous reviews"><i class="fa-solid fa-chevron-left"></i></button>
-          <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(1)" aria-label="Next reviews"><i class="fa-solid fa-chevron-right"></i></button>
-        </div>
-      </div>
+      <div class="section-heading fb-heading"><div><h2><i class="fa-solid fa-star"></i> Customer Feedbacks</h2><p>Reviews shared by our customers</p></div><div class="fb-side"><a class="btn btn-outline fb-all-btn" href="reviews.html"><i class="fa-solid fa-comments"></i> <span class="fb-all-long">View all reviews</span><span class="fb-all-short">See all</span> <i class="fa-solid fa-arrow-right"></i></a><div class="public-feedback-carousel-controls" id="publicFeedbackControls" hidden aria-label="Review carousel controls">
+          <div class="public-feedback-carousel-buttons">
+            <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(-1)" aria-label="Previous reviews"><i class="fa-solid fa-chevron-left"></i></button>
+            <button type="button" class="public-feedback-carousel-button" onclick="movePublicFeedback(1)" aria-label="Next reviews"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div></div></div>
       <div id="publicFeedbackGrid" class="public-feedback-grid"><p class="muted-text">Loading customer reviews…</p></div>
       <div class="fb-all-wrap"><a class="btn btn-primary fb-see-all" href="reviews.html" aria-label="See all customer reviews">See all <i class="fa-solid fa-arrow-right"></i></a></div>
     </section>
