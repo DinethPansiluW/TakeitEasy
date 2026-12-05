@@ -132,7 +132,12 @@ async function takePrefetched() {
   if (p) { try { const d = await p; if (d && d.ok) return d; } catch (e) {} }
   return apiGet("getAll");
 }
-const apiPost = TIE_API.post;
+// any call that changes an order makes the "fresh for 30s" order-status cache stale
+const TRACK_READ_ONLY = ["trackOrders", "trackOrder", "getOrderReview", "customerOrderDetail", "getAll", "getPublicFeedbacks"];
+const apiPost = payload => {
+  if (payload && !TRACK_READ_ONLY.includes(payload.action)) window.__trackStale = true;
+  return TIE_API.post(payload);
+};
 
 // ---------------------------------------------------------------------
 //  Data load
@@ -2934,6 +2939,10 @@ function openTrackModal() {
   trackShowList();
 }
 
+let trackListAt = 0, trackInflight = null;
+window.__trackStale = false;     // when the whole list was last loaded from the server / the request in progress
+const TRACK_FRESH_MS = 30000;
+const TRACK_DONE = ["Delivered", "Cancelled", "Declined"];
 async function trackFetchMany(ids) {
   if (!ids.length) return {};
   const r = await apiPost({ action: "trackOrders", ids });
@@ -2943,6 +2952,26 @@ async function trackFetchMany(ids) {
   if (changed) saveMyOrders(a);
   return r.orders || {};
 }
+// Load the saved orders once (shared by prefetch + the list). Orders that are already finished are not asked for again.
+function trackRefreshList(force) {
+  if (window.__trackStale) { trackListAt = 0; window.__trackStale = false; }
+  const mine = getMyOrders();
+  if (!mine.length) return Promise.resolve();
+  if (trackInflight) return trackInflight;
+  if (!force && Date.now() - trackListAt < TRACK_FRESH_MS && mine.every(x => trackCache[x.id])) return Promise.resolve();
+  const ids = mine.filter(x => { const o = trackCache[x.id] || x.snap; return force || !o || !TRACK_DONE.includes(o.Status) || !o.ReceivedAt && o.Status === "Delivered"; }).map(x => x.id);
+  mine.forEach(x => { if (!trackCache[x.id] && x.snap) trackCache[x.id] = x.snap; });
+  if (!ids.length) { trackListAt = Date.now(); return Promise.resolve(); }
+  trackInflight = trackFetchMany(ids).then(() => { trackListAt = Date.now(); }).finally(() => { trackInflight = null; });
+  return trackInflight;
+}
+// warm up in the background so "My Orders" opens instantly (also wakes the server): after the page loads, and when the button is touched
+(function () {
+  const warm = () => { try { if (getMyOrders().length) trackRefreshList().catch(() => {}); } catch (e) {} };
+  if (document.readyState === "complete") setTimeout(warm, 1500); else window.addEventListener("load", () => setTimeout(warm, 1500));
+  const hook = () => { const b = document.getElementById("myOrdersBtn"); if (b) ["pointerenter", "touchstart"].forEach(ev => b.addEventListener(ev, warm, { passive: true, once: true })); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook();
+})();
 
 function updateMyOrdersDot(){
   const dot=document.getElementById("myOrdersDot"); if(!dot)return;
@@ -2979,7 +3008,7 @@ async function trackShowList(msg) {
   const list = () => document.getElementById("tkList");
   if (list()) list().innerHTML = cards("pending");            // Order IDs from this device show immediately
   try {
-    await trackFetchMany(mine.map(x => x.id));
+    await trackRefreshList();                       // instant when it was loaded in the last 30s / by the background warm-up
     if (list()) list().innerHTML = cards("ok");
     updateMyOrdersDot();
   } catch (e) {
@@ -3067,6 +3096,9 @@ async function trackShowDetail(id, note, pre) {
   let o, offlineMsg = "";
   try {
     const savedPhone = myOrderPhone(id);
+    if (window.__trackStale) { trackListAt = 0; window.__trackStale = false; }
+    const freshOk = !pre && trackCache[id] && Date.now() - trackListAt < TRACK_FRESH_MS && !(savedPhone && (trackCache[id].ReceivedAt || trackCache[id].Status === "Delivered"));   // just loaded in the list -> no 2nd round trip
+    if (freshOk) pre = { order: trackCache[id], review: null };
     if (pre && pre.order) { o = pre.order; tkFbReview = pre.review || null; trackCache[id] = o; }      // just saved: no need to reload from the server
     else {
       // ONE request returns the order AND the saved review (the phone lets the server include it)
