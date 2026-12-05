@@ -1,4 +1,3 @@
-
 name: Deploy TakeitEasy Website
 
 on:
@@ -12,9 +11,11 @@ permissions:
   pages: write
   id-token: write
 
+# Never cancel a running deploy (cancelling half-way is what leaves the site stale / not updating).
+# A newer push simply waits in the queue.
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -23,12 +24,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Public Website
         uses: actions/checkout@v4
         with:
           path: site
+          persist-credentials: false
 
       - name: Checkout Private Admin
         uses: actions/checkout@v4
@@ -36,17 +39,23 @@ jobs:
           repository: DinethPansiluW/TakeitEasy-Admin
           token: ${{ secrets.ADMIN_REPO_READ_TOKEN }}
           path: admin-private
+          persist-credentials: false   # do not leave the token inside admin-private/.git
 
       - name: Combine Website and Admin
         run: |
           rm -rf site/admin
           mkdir -p site/admin
-          cp -a admin-private/. site/admin/
+          # copy admin files WITHOUT its .git folder (keeps the site small and the token safe)
+          tar -C admin-private --exclude=.git --exclude=.github -cf - . | tar -C site/admin -xf -
+          test -f site/admin/admin.html || { echo "::error::admin.html missing - check TakeitEasy-Admin repo / ADMIN_REPO_READ_TOKEN"; exit 1; }
+          test -f site/admin/js/config.js || { echo "::error::admin/js/config.js missing - the shop cannot load without it"; exit 1; }
+          # things that must not be public
+          rm -rf site/.git site/.github site/docs site/backend
 
       - name: Stamp cache-busting version (so every update shows immediately)
         run: |
           VER="${GITHUB_SHA::8}"
-          find site -name "*.html" -not -path "site/.git/*" -print0 | xargs -0 sed -i -E "s#(\.(js|css))\?v=[A-Za-z0-9._-]*#\1?v=${VER}#g"
+          find site -name "*.html" -print0 | xargs -0 sed -i -E "s#(\.(js|css))\?v=[A-Za-z0-9._-]*#\1?v=${VER}#g"
           echo "Stamped version ${VER}"
           grep -rhoE "[A-Za-z0-9_./-]+\.(js|css)\?v=[A-Za-z0-9._-]+" site --include=*.html | sort -u | head -40
 
