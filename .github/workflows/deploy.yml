@@ -43,6 +43,13 @@ jobs:
           mkdir -p site/admin
           cp -a admin-private/. site/admin/
 
+      - name: Stamp cache-busting version (so every update shows immediately)
+        run: |
+          VER="${GITHUB_SHA::8}"
+          find site -name "*.html" -not -path "site/.git/*" -print0 | xargs -0 sed -i -E "s#(\.(js|css))\?v=[A-Za-z0-9._-]*#\1?v=${VER}#g"
+          echo "Stamped version ${VER}"
+          grep -rhoE "[A-Za-z0-9_./-]+\.(js|css)\?v=[A-Za-z0-9._-]+" site --include=*.html | sort -u | head -40
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
