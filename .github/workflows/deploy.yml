@@ -33,23 +33,38 @@ jobs:
           path: site
           persist-credentials: false
 
+      - name: Check admin token exists
+        env:
+          TOKEN: ${{ secrets.ADMIN_REPO_READ_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Secret ADMIN_REPO_READ_TOKEN is empty or missing. Repo Settings > Secrets and variables > Actions > add it (a token that can READ DinethPansiluW/TakeitEasy-Admin)."
+            exit 1
+          fi
+
       - name: Checkout Private Admin
         uses: actions/checkout@v4
         with:
           repository: DinethPansiluW/TakeitEasy-Admin
           token: ${{ secrets.ADMIN_REPO_READ_TOKEN }}
           path: admin-private
-          persist-credentials: false   # do not leave the token inside admin-private/.git
+          persist-credentials: false
 
       - name: Combine Website and Admin
         run: |
+          echo "--- files in private admin repo ---"
+          ls -la admin-private
           rm -rf site/admin
           mkdir -p site/admin
-          # copy admin files WITHOUT its .git folder (keeps the site small and the token safe)
-          tar -C admin-private --exclude=.git --exclude=.github -cf - . | tar -C site/admin -xf -
-          test -f site/admin/admin.html || { echo "::error::admin.html missing - check TakeitEasy-Admin repo / ADMIN_REPO_READ_TOKEN"; exit 1; }
-          test -f site/admin/js/config.js || { echo "::error::admin/js/config.js missing - the shop cannot load without it"; exit 1; }
-          # things that must not be public
+          # if the private repo keeps everything inside an "admin" folder use that, otherwise use its root
+          SRC="admin-private"
+          if [ -f admin-private/admin/admin.html ]; then SRC="admin-private/admin"; fi
+          # copy WITHOUT .git (keeps the token and history out of the public site)
+          tar -C "$SRC" --exclude=.git --exclude=.github -cf - . | tar -C site/admin -xf -
+          echo "--- files published in /admin ---"
+          ls -la site/admin site/admin/js || true
+          if [ ! -f site/admin/admin.html ]; then echo "::error::admin.html not found in TakeitEasy-Admin repo (see the file list above)"; exit 1; fi
+          if [ ! -f site/admin/js/config.js ]; then echo "::error::js/config.js not found in TakeitEasy-Admin repo - the shop needs admin/js/config.js"; exit 1; fi
           rm -rf site/.git site/.github site/docs site/backend
 
       - name: Stamp cache-busting version (so every update shows immediately)
