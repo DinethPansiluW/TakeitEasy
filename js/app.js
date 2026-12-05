@@ -1599,7 +1599,7 @@ function renderCartItems() {
           <button onclick="changeQty(${idx}, 1)" class="qty-btn" aria-label="More"${atMax ? " disabled" : ""}>+</button>
         </div>
         ${stockMsg.includes("cart-stock-info") ? stockMsg : ""}
-        <button type="button" onclick="removeCartItem(${idx})" class="cart-remove"><i class="fa-regular fa-trash-can"></i> Remove</button>
+        <button type="button" onclick="confirmRemoveCartItem(${idx})" class="cart-remove"><i class="fa-regular fa-trash-can"></i> Remove</button>
         </div>
       </div>
     `;
@@ -1677,6 +1677,28 @@ function changeQty(idx, delta) {
 }
 
 
+// Small in-page "Yes / Cancel" dialog (used before removing a cart item)
+function tieConfirm(message, yesLabel, noLabel) {
+  return new Promise(resolve => {
+    const old = document.getElementById("tieConfirmBox"); if (old) old.remove();
+    const wrap = document.createElement("div");
+    wrap.id = "tieConfirmBox"; wrap.className = "tie-confirm";
+    wrap.setAttribute("role", "alertdialog"); wrap.setAttribute("aria-modal", "true");
+    wrap.innerHTML = `<div class="tie-confirm-card"><p>${escHtml(message)}</p>
+      <div class="tie-confirm-btns"><button type="button" class="btn btn-outline btn-sm" data-no>${escHtml(noLabel || "Cancel")}</button><button type="button" class="btn btn-sm tie-confirm-yes" data-yes>${escHtml(yesLabel || "Yes")}</button></div></div>`;
+    const done = v => { document.removeEventListener("keydown", onKey); wrap.remove(); resolve(v); };
+    const onKey = e => { if (e.key === "Escape") done(false); };
+    wrap.addEventListener("click", e => { if (e.target === wrap || e.target.closest("[data-no]")) done(false); else if (e.target.closest("[data-yes]")) done(true); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(wrap);
+    wrap.querySelector("[data-no]").focus();
+  });
+}
+async function confirmRemoveCartItem(idx) {
+  const c = getCartListItems()[idx]; if (!c) return;
+  const name = c.name + (c.variant ? " (" + c.variant + ")" : "");
+  if (await tieConfirm(`Remove "${name}" from your cart?`, "Yes, remove", "Cancel")) removeCartItem(idx);
+}
 function removeCartItem(idx) {
   const items = getCartListItems();
   if (items[idx]) cartUnchecked.delete(items[idx].cartKey);
@@ -2122,8 +2144,9 @@ function sortedPublicCoupons() {
     .sort((a,b) => Number(b.rank.eligible)-Number(a.rank.eligible) || b.rank.discount-a.rank.discount || a.i-b.i)
     .map(x => x.c);
 }
+const isAutoCoupon = c => c && !(c.NoAutoApply === true || String(c.NoAutoApply).toLowerCase() === "true");   // admin can switch auto-apply off per coupon
 function getBestPublicCoupon() {
-  return sortedPublicCoupons().find(c => publicCouponRank(c).eligible) || null;
+  return sortedPublicCoupons().find(c => isAutoCoupon(c) && publicCouponRank(c).eligible) || null;
 }
 const couponDetailsOpen = new Set();
 function toggleCouponDetails(code, ev) {
@@ -2190,19 +2213,11 @@ async function applyBestPublicCoupon() {
   couponAutoPending = true;
   try { await applyCoupon("auto"); } finally { couponAutoPending = false; }
 }
-// Checkout: small highlighted tag on the Bank Transfer option when a Bank Transfer voucher/discount is running
+// Checkout: small highlighted tag on the Bank Transfer option (delivery only).
+// Not a coupon: COD adds an extra fee on delivery, so choosing Bank Transfer costs less.
+const BANK_TAG_TEXT = "Pay less with Bank Transfer";
 function updateBankDiscountBadge() {
-  const totals=getCartTotals(), fee=selectedCourier?Number(selectedCourier.fee)||0:0;
-  const bank = (publicCouponCache || []).filter(c => c.AppliesTo === "Bank Transfer" || c.AppliesTo === "All")
-    .map(c => ({c, rank:couponDiscount(c,totals.subtotal,fee,"Bank Transfer")})).filter(x=>!x.rank.reason).sort((a,b)=>b.rank.discount-a.rank.discount);
-  const c = bank[0] && bank[0].c;
-  let txt = "";
-  if (c) {
-    const v = Number(c.Value) || 0;
-    txt = c.Type === "percentage" ? `${v}% discount` : c.Type === "fixed" ? `LKR ${v.toLocaleString()} off` : c.Type === "free_delivery" ? "Free delivery" : `LKR ${v.toLocaleString()} off delivery`;
-    txt = "Discount: " + txt;
-  }
-  ["deliveryBankCard", "pickupPaymentCard"].forEach(id => {
+  [["deliveryBankCard", BANK_TAG_TEXT], ["pickupPaymentCard", ""]].forEach(([id, txt]) => {
     const card = document.getElementById(id); if (!card) return;
     const tag = card.querySelector("[data-bank-discount]");
     card.classList.toggle("has-discount", !!txt);
