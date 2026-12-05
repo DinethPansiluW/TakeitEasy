@@ -2410,3 +2410,9 @@ body:has(#productDetailView:not(.hidden)) .cart-toast.warn{
 .oos-btn.on{background:#a3162e;border-color:#a3162e;color:#fff}
 .oos-btn.hidden{display:none}
 .grid-empty{grid-column:1/-1;text-align:center;padding:40px 0}
+
+/* Cart row: stock note + Remove sit under the qty controls (right column) */
+.cart-qty-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.cart-qty-col .cart-stock-info{margin:6px 0 0;text-align:center;white-space:nowrap}
+.cart-qty-col .cart-remove{margin-top:4px}
+.cart-row.cart-row-off .cart-qty-col .cart-stock-info,.cart-row.cart-row-off .cart-qty-col .cart-remove{opacity:1}

@@ -993,7 +993,7 @@ function openProductDetail(id) {
           ${v.image ? `<img src="${displayImageUrl(v.image, 120)}" loading="eager" decoding="async" style="width:40px; height:40px; object-fit:cover; border-radius:6px;" />` : ''}
           <div>
             <div style="font-weight:700; color:#0f172a;">${v.name}</div>
-            <div class="muted-text">Weight: ${v.weight ?? item.Weight_g ?? 350}g | ${Number(v.qty ?? 10) > 0 ? (Number(v.qty ?? 10) <= 5 ? "Stock: " + (v.qty ?? 10) : "In stock") : '<span style="color:#c0233b;font-weight:700;">Out of stock</span>'}</div>
+            <div class="muted-text">${cfgOn("SHOW_WEIGHT") ? `Weight: ${v.weight ?? item.Weight_g ?? 350}g | ` : ""}${Number(v.qty ?? 10) > 0 ? (Number(v.qty ?? 10) <= 5 ? "Stock: " + (v.qty ?? 10) : "In stock") : '<span style="color:#c0233b;font-weight:700;">Out of stock</span>'}</div>
           </div>
         </div>
         <div style="font-weight:800; color:#059669; font-size:16px; white-space:nowrap; flex:0 0 auto; text-align:right;">${priceHtml(v.price, variantSale(item, v))}</div>
@@ -1589,14 +1589,17 @@ function renderCartItems() {
         ${c.image ? `<img class="cart-thumb" src="${displayImageUrl(c.image, 120)}" loading="lazy" decoding="async" alt="" onclick="tieZoom('${escJs(c.image)}')" style="cursor:zoom-in" />` : ''}
         <div class="cart-meta">
           <strong>${c.name}</strong> ${c.variant ? `<span class="cart-chip">${c.variant}</span>` : ''}${c.warranty ? ` <span class="cart-chip cart-warranty"><i class="fa-solid fa-shield-halved"></i> ${escHtml(c.warranty)}</span>` : ''}
-          <p class="muted-text"><span class="nw cart-unit">(LKR ${Number(c.price).toLocaleString()} × ${c.qty} ${Number(c.qty) === 1 ? "item" : "items"})</span> <span class="nw">(${c.weight || 350}g)</span></p>
-          ${stockMsg}
-          <button type="button" onclick="removeCartItem(${idx})" class="cart-remove"><i class="fa-regular fa-trash-can"></i> Remove</button>
+          <p class="muted-text"><span class="nw cart-unit">(LKR ${Number(c.price).toLocaleString()} × ${c.qty} ${Number(c.qty) === 1 ? "item" : "items"})</span> ${cfgOn("SHOW_WEIGHT") ? `<span class="nw">(${c.weight || 350}g)</span>` : ""}</p>
+          ${stockMsg.includes("cart-stock-warn") ? stockMsg : ""}
         </div>
+        <div class="cart-qty-col">
         <div class="qty-controls">
           <button onclick="changeQty(${idx}, -1)" class="qty-btn" aria-label="Less">-</button>
           <input type="text" inputmode="numeric" pattern="[0-9]*" class="qty-input" value="${c.qty}" maxlength="4" aria-label="Quantity" onfocus="this.select()" oninput="this.value=this.value.replace(/\D/g,'')" onchange="setQty(${idx}, this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" />
           <button onclick="changeQty(${idx}, 1)" class="qty-btn" aria-label="More"${atMax ? " disabled" : ""}>+</button>
+        </div>
+        ${stockMsg.includes("cart-stock-info") ? stockMsg : ""}
+        <button type="button" onclick="removeCartItem(${idx})" class="cart-remove"><i class="fa-regular fa-trash-can"></i> Remove</button>
         </div>
       </div>
     `;
@@ -1635,7 +1638,11 @@ function renderCartItems() {
   if (sv) sv.innerText = `LKR ${Math.round(savedAmt).toLocaleString()}`;
   if (disc) disc.innerText = `- LKR ${couponDiscount(appliedCoupon, subtotal, 0, getPayMethod()).discount.toLocaleString()}`;
   renderCouponMessage();
-  if (wt) wt.innerText = `${totalWeight} g`;
+  if (wt) {
+    wt.innerText = `${totalWeight} g`;
+    const wrow = wt.closest(".summary-row");
+    if (wrow) wrow.classList.toggle("admin-off", !cfgOn("SHOW_WEIGHT"));   // admin switch: hide total parcel weight
+  }
 }
 
 function setQty(idx, raw) {
@@ -2876,18 +2883,22 @@ function trackSteps(st, o) {
   return `<div class="tk-steps">${TRACK_FLOW.map((s, i) => `<div class="tk-step ${i < at ? "done" : i === at ? "now" : ""}"><i></i><span>${escHtml(TRACK_LABEL[s])}</span></div>`).join("")}</div>`;
 }
 
-async function trackShowDetail(id, note) {
+async function trackShowDetail(id, note, pre) {
   const box = tkBody(); if (!box) return;
   tkFbFiles = []; tkFbExistingImages = []; tkFbRemovedImages = []; tkFbReview = null; tkReplaceImageIndex = -1;
   box.innerHTML = tkLoading('Loading order details');
   let o, offlineMsg = "";
   try {
-    const r = await apiPost({ action: "trackOrder", orderId: id }); o = r.order; trackCache[id] = o;
-    tkFbReview = null;
     const savedPhone = myOrderPhone(id);
-    if (savedPhone && (o.ReceivedAt || o.Status === "Delivered")) {
-      try { const rr = await apiPost({ action: "getOrderReview", orderId: id, phone: savedPhone }); tkFbReview = rr.review || null; }
-      catch (reviewErr) { console.warn("Could not load the customer's saved review", reviewErr); }
+    if (pre && pre.order) { o = pre.order; tkFbReview = pre.review || null; trackCache[id] = o; }      // just saved: no need to reload from the server
+    else {
+      // ONE request returns the order AND the saved review (the phone lets the server include it)
+      const r = await apiPost({ action: "trackOrder", orderId: id, phone: savedPhone || undefined }); o = r.order; trackCache[id] = o;
+      tkFbReview = r.review || null;
+      if (savedPhone && r.reviewLoaded === undefined && (o.ReceivedAt || o.Status === "Delivered")) {   // older server version: fall back to the 2nd request
+        try { const rr = await apiPost({ action: "getOrderReview", orderId: id, phone: savedPhone }); tkFbReview = rr.review || null; }
+        catch (reviewErr) { console.warn("Could not load the customer's saved review", reviewErr); }
+      }
     }
   }
   catch (e) {
@@ -3056,10 +3067,11 @@ async function submitOrderReview(orderId) {
       const mimeType = (data.match(/^data:([^;]+);/) || [])[1] || file.type;
       return { fileName: file.name, mimeType, data };
     }));
-    await apiPost({ action: "submitOrderReview", orderId, phone, text, images, removeImages: tkFbRemovedImages.slice() });
+    const sr = await apiPost({ action: "submitOrderReview", orderId, phone, text, images, removeImages: tkFbRemovedImages.slice() });
     tkFbFiles = [];
     notify(tkFbReview ? "Your feedback changes were saved." : "Thank you! Your feedback was submitted.");
-    trackShowDetail(orderId, "Your review has been saved.");
+    const known = trackCache[orderId];
+    trackShowDetail(orderId, "Your review has been saved.", known && sr && sr.review ? { order: known, review: sr.review } : undefined);   // reuse what we already have = instant
   } catch (e) {
     notify(e.message);
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> ' + (tkFbReview ? 'Save changes' : 'Submit review'); }
