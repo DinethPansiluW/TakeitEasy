@@ -1687,7 +1687,25 @@ function openWishlistModal() {
   if (wishModal) wishModal.classList.remove("hidden");
 }
 
+// After an order is placed the customer must press "Continue to WhatsApp" before leaving the Order Received screen
+let orderExitLocked = false;
+function unlockOrderExit() { orderExitLocked = false; }
+function nudgeWaButton() {
+  const btn = document.getElementById("openWaBtn"), hint = document.getElementById("waHintText");
+  if (btn) {
+    btn.scrollIntoView({ behavior: "smooth", block: "center" });
+    btn.classList.remove("wa-nudge"); void btn.offsetWidth; btn.classList.add("wa-nudge");
+  }
+  if (hint) { hint.classList.remove("wa-hint-flash"); void hint.offsetWidth; hint.classList.add("wa-hint-flash"); }
+  let tip = document.getElementById("waNudgeTip");
+  if (!tip) { tip = document.createElement("div"); tip.id = "waNudgeTip"; tip.setAttribute("role", "alert"); tip.innerHTML = '<i class="fa-solid fa-hand-point-down"></i> Please press this button first'; document.body.appendChild(tip); }
+  tip.classList.remove("show"); void tip.offsetWidth; tip.classList.add("show");
+  clearTimeout(nudgeWaButton._t); nudgeWaButton._t = setTimeout(() => tip.classList.remove("show"), 2600);
+}
+window.addEventListener("beforeunload", e => { if (orderExitLocked) { e.preventDefault(); e.returnValue = ""; } });
+
 function closeModal(id) {
+  if (id === "cartModal" && orderExitLocked) { nudgeWaButton(); return; }
   const el = document.getElementById(id);
   if (el) el.classList.add("hidden");
   if (id === "cartModal") {
@@ -1905,6 +1923,7 @@ function prepareCourierStep() {
 
 function setCheckoutBackVisible(visible) { const b=document.getElementById("checkoutBackBtn"); if(b) b.classList.toggle("hidden", !visible); }
 function goCheckoutBack() {
+  if (orderExitLocked) { nudgeWaButton(); return; }
   if (!document.getElementById("checkoutStep4").classList.contains("hidden")) { document.getElementById("checkoutStep4").classList.add("hidden"); document.getElementById("checkoutStep3").classList.remove("hidden"); setCheckoutBackVisible(true); return; }
   if (!document.getElementById("checkoutStep3").classList.contains("hidden")) { document.getElementById("checkoutStep3").classList.add("hidden"); document.getElementById("checkoutNoticeStep").classList.remove("hidden"); setCheckoutBackVisible(true); return; }
   if (!document.getElementById("checkoutNoticeStep").classList.contains("hidden")) { backToCart(); return; }
@@ -2862,6 +2881,7 @@ Thank you for choosing *${shopName}*! ❤️`;
   document.getElementById("checkoutStep3").classList.add("hidden");
   document.getElementById("checkoutStep4").classList.add("hidden");
   document.getElementById("checkoutSuccessStep").classList.remove("hidden");
+  orderExitLocked = true;
   document.getElementById("successOrderId").innerText = orderId;
   const slipBox = document.getElementById("successSlipUpload"); if (slipBox) slipBox.classList.toggle("hidden", payMethod !== "Bank Transfer");
   const bankBox = document.getElementById("successBankDetails");
@@ -2980,7 +3000,7 @@ function updateMyOrdersDot(){
 }
 
 async function trackShowList(msg) {
-  trackEdit = null;
+  trackEdit = null; tkDetailSeq++;
   const box = tkBody(); if (!box) return;
   const mine = getMyOrders();
   box.innerHTML = `
@@ -3089,18 +3109,24 @@ function trackSteps(st, o) {
   return `<div class="tk-steps">${TRACK_FLOW.map((s, i) => `<div class="tk-step ${i < at ? "done" : i === at ? "now" : ""}"><i></i><span>${escHtml(TRACK_LABEL[s])}</span></div>`).join("")}</div>`;
 }
 
+let tkDetailSeq = 0;      // bumps on every list/detail screen change, so a slow reply never paints over a screen the customer already left
 async function trackShowDetail(id, note, pre) {
   const box = tkBody(); if (!box) return;
+  const seq = ++tkDetailSeq;
   tkFbFiles = []; tkFbExistingImages = []; tkFbRemovedImages = []; tkFbReview = null; tkReplaceImageIndex = -1;
-  box.innerHTML = tkLoading('Loading order details');
-  let o, offlineMsg = "";
+  let o, offlineMsg = "", early = false, before = "";
   try {
     const savedPhone = myOrderPhone(id);
     if (window.__trackStale) { trackListAt = 0; window.__trackStale = false; }
-    const freshOk = !pre && trackCache[id] && Date.now() - trackListAt < TRACK_FRESH_MS && !(savedPhone && (trackCache[id].ReceivedAt || trackCache[id].Status === "Delivered"));   // just loaded in the list -> no 2nd round trip
+    const cached = trackCache[id] || mySnap(id);
+    const reviewNeeded = !!(savedPhone && cached && (cached.ReceivedAt || cached.Status === "Delivered"));   // these also need the saved review from the server
+    const freshOk = !pre && trackCache[id] && Date.now() - trackListAt < TRACK_FRESH_MS && !reviewNeeded;   // just loaded in the list -> no 2nd round trip
     if (freshOk) pre = { order: trackCache[id], review: null };
     if (pre && pre.order) { o = pre.order; tkFbReview = pre.review || null; trackCache[id] = o; }      // just saved: no need to reload from the server
     else {
+      // SPEED: when this device already knows the order, show it at once and refresh the status in the background
+      if (cached && !reviewNeeded) { early = true; before = JSON.stringify(cached); trackPaintDetail(cached, "", note, true); }
+      else box.innerHTML = tkLoading('Loading order details');
       // ONE request returns the order AND the saved review (the phone lets the server include it)
       const r = await apiPost({ action: "trackOrder", orderId: id, phone: savedPhone || undefined }); o = r.order; trackCache[id] = o;
       tkFbReview = r.review || null;
@@ -3108,13 +3134,25 @@ async function trackShowDetail(id, note, pre) {
         try { const rr = await apiPost({ action: "getOrderReview", orderId: id, phone: savedPhone }); tkFbReview = rr.review || null; }
         catch (reviewErr) { console.warn("Could not load the customer's saved review", reviewErr); }
       }
+      if (seq !== tkDetailSeq) return;                                      // customer already went back / opened another order
+      if (early && JSON.stringify(o) === before) {                          // nothing changed: leave the screen alone (no flicker, nothing typed is lost)
+        if (document.getElementById("tkChecking")) trackPaintDetail(o, "", note, false);
+        return;
+      }
     }
   }
   catch (e) {
+    if (seq !== tkDetailSeq) return;
     o = trackCache[id] || mySnap(id);
     if (!o) { box.innerHTML = `<p style="color:#dc2626">${escHtml(trackErrMsg(e))}</p><button class="btn btn-outline btn-sm" onclick="trackShowList()">&larr; Back</button>`; return; }
     o = Object.assign({}, o, { editable: false }); offlineMsg = trackErrMsg(e); tkFbReview = null;
   }
+  trackPaintDetail(o, offlineMsg, note, false);
+}
+
+// Draws one order's detail screen. checking = true while the latest status is still being fetched in the background.
+function trackPaintDetail(o, offlineMsg, note, checking) {
+  const box = tkBody(); if (!box) return;
   const items = o.items || [];
   const itemsTotal = items.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
   const tracking = o.TrackingNumber ? `<div class="tk-track"><div class="tk-track-h"><i class="fa-solid fa-truck-fast"></i><div><small>Courier tracking${o.CourierName ? " · " + escHtml(o.CourierName) : ""}</small><b id="tkTrackNo">${escHtml(o.TrackingNumber)}</b></div></div>
@@ -3158,7 +3196,9 @@ async function trackShowDetail(id, note, pre) {
       </div>`
     : "";
 
-  const actions = offlineMsg ? "" : o.editable
+  const actions = offlineMsg ? "" : checking && !o.editable
+    ? `<p class="muted-text tk-lock" id="tkChecking"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking for the latest update…</p>`
+    : o.editable
     ? `<div class="tk-actions"><button class="btn btn-primary" onclick="trackStartEdit('${escJs(o.OrderID)}')"><i class="fa-solid fa-pen"></i> Change order</button><button class="btn btn-danger-outline" onclick="trackCancel('${escJs(o.OrderID)}')">Cancel order</button></div><p class="muted-text" style="margin-top:6px">You can change or cancel this order until we accept it.</p>`
     : `<p class="muted-text tk-lock"><i class="fa-solid fa-lock"></i> ${["Cancelled", "Declined"].includes(o.Status) ? "This order is closed." : "This order has been accepted, so it can no longer be changed here. Contact us if you need help."}</p>`;
   box.innerHTML = `
@@ -4733,6 +4773,7 @@ function clearSearch() {
 
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (orderExitLocked) { nudgeWaButton(); return; }
   showStorefrontCatalog();
   ["cartModal", "wishlistModal", "trackModal"].forEach(closeModal);
 });

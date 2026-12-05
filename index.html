@@ -716,13 +716,9 @@
           <button type="button" onclick="copyOrderId()" id="copyIdBtn" class="btn btn-outline btn-sm"><i class="fa-regular fa-copy"></i> Copy this ID</button>
           <p class="muted-text">&#128248; Please take a screenshot or copy this Order ID. You need it to track your order.</p>
         </div>
-        <div id="successSlipUpload" class="slip-card hidden">
-          <div class="slip-head"><span class="slip-ico"><i class="fa-solid fa-building-columns"></i></span><div><strong>Bank transfer details</strong></div></div>
-          <div id="successBankDetails" class="bank-box hidden"></div>
-        </div>
 
-        <p class="muted-text" style="text-align:center;">After you copy or screenshot your Order ID, click the button below to continue to WhatsApp.</p>
-        <a id="openWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-full">
+        <p id="waHintText" class="muted-text" style="text-align:center;">After you copy or screenshot your Order ID, click the button below to continue to WhatsApp.</p>
+        <a id="openWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-full" onclick="unlockOrderExit()">
           <i class="fa-brands fa-whatsapp"></i> I have saved my Order ID &mdash; Continue to WhatsApp
         </a>
 
@@ -734,6 +730,11 @@
         </div>
 
         <button type="button" onclick="closeModal('cartModal')" class="btn btn-outline w-full">Back to Shop</button>
+
+        <div id="successSlipUpload" class="slip-card hidden">
+          <div class="slip-head"><span class="slip-ico"><i class="fa-solid fa-building-columns"></i></span><div><strong>Bank transfer details</strong></div></div>
+          <div id="successBankDetails" class="bank-box hidden"></div>
+        </div>
       </div>
     </div>
   </div>
