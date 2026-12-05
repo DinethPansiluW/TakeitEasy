@@ -2463,3 +2463,43 @@ body:has(#productDetailView:not(.hidden)) .cart-toast.warn{
 
 /* Continuous ticker mode: no snapping while the reviews glide */
 .public-feedback-grid.is-marquee{scroll-snap-type:none!important}
+
+
+/* ===== Filter / search active: hide hero, Customer Feedbacks and Hot Deals ===== */
+body.is-filtering .hero,
+body.is-filtering #feedbacksSection,
+body.is-filtering #dealsSection{display:none!important}
+body.is-filtering #catalogSection.main-section{padding-top:20px!important}
+
+/* ===== Customer Feedbacks: cards run all the way to the section edges (no clipped inner gutter) ===== */
+#feedbacksSection{--fb-pad:32px}
+@media(max-width:900px){#feedbacksSection{--fb-pad:16px}}
+@media(max-width:600px){#feedbacksSection{--fb-pad:14px}}
+#feedbacksSection .public-feedback-grid,
+#feedbacksSection .public-feedback-grid.is-3d-cylinder{
+  margin-left:calc(-1 * var(--fb-pad))!important;margin-right:calc(-1 * var(--fb-pad))!important;
+  padding-left:var(--fb-pad)!important;padding-right:var(--fb-pad)!important;
+  scroll-padding-left:var(--fb-pad);scroll-padding-right:var(--fb-pad);
+  scrollbar-width:none;-ms-overflow-style:none}
+#feedbacksSection .public-feedback-grid::-webkit-scrollbar{display:none}
+
+/* Categories button sits in the sort bar, left of the "All" chip (desktop) */
+@media(min-width:768px){
+  .toolbar.sort-only>.cat-menu{position:relative;z-index:1200;flex:0 0 auto;order:0}
+  .toolbar.sort-only>.cat-menu>.btn{min-height:42px;padding:0 18px;border-radius:99px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+  .toolbar.sort-only .cat-dropdown{top:calc(100% + 8px)}
+}
+
+/* Category chips: drag with the mouse (hand cursor) */
+@media(hover:hover) and (pointer:fine){
+  .cat-track{cursor:grab}
+  .cat-track .cat-chip{cursor:grab}
+  .cat-track.is-dragging,.cat-track.is-dragging .cat-chip{cursor:grabbing;user-select:none;-webkit-user-select:none}
+  .cat-track.is-dragging .cat-chip{pointer-events:none}
+}
+.cat-track.is-dragging,.cat-track.is-gliding{scroll-behavior:auto;scroll-snap-type:none}
+
+/* Smoother review ticker: sub-pixel offset + GPU layers, no snap/smooth fighting the auto-scroll */
+.public-feedback-grid.is-marquee{scroll-behavior:auto!important;scroll-snap-type:none!important;contain:layout paint}
+.public-feedback-grid.is-marquee .public-feedback-card{translate:calc(var(--fb-frac,0) * -1px) 0;will-change:translate;backface-visibility:hidden}
+.public-feedback-grid.is-marquee .public-feedback-card{animation:none!important}

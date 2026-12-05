@@ -108,6 +108,7 @@ function checkRoute() {
 }
 
 function showStorefront() {
+  if (typeof resetFilters === "function") resetFilters();
   window.location.hash = "";
   checkRoute();
 }
@@ -519,11 +520,14 @@ function ensureFeedbackLoop() {
     const target = (!idle && fbLoopW > 0) ? 1 : 0;
     factor += (target - factor) * Math.min(1, dt / 350);   // ease in / out, never an abrupt stop or start
     if (fbLoopW <= 0) return;
-    if (Math.abs(host.scrollLeft - pos) > 2) pos = host.scrollLeft;   // somebody scrolled it themselves -> follow
+    if (Math.abs(host.scrollLeft - pos) > 2) { pos = host.scrollLeft; host.style.setProperty("--fb-frac", "0"); }   // somebody scrolled it themselves -> follow
     if (factor < 0.002) return;
     pos += SPEED * factor * dt / 1000;
     if (pos >= fbLoopW) pos -= fbLoopW;                      // seamless wrap: the clones look identical to the start
-    host.scrollTo({ left: pos, behavior: "instant" });
+    // scrollLeft only moves in whole pixels (looks steppy at ~0.6px/frame), so the leftover fraction is applied as a tiny GPU translate on the cards
+    const whole = Math.floor(pos);
+    host.scrollTo({ left: whole, behavior: "instant" });
+    host.style.setProperty("--fb-frac", (pos - whole).toFixed(3));
   }
   requestAnimationFrame(frame);
 })();
@@ -796,6 +800,7 @@ function setCategory(cat) {
   renderCategories();
   renderProducts();
   closeCatMenu();
+  requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));   // picked a category -> jump to the top
 }
 
 function toggleCatMenu(e) {
@@ -817,6 +822,29 @@ function closeCatMenu() {
 document.addEventListener("click", e => { if (!e.target.closest("#catMenu")) closeCatMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeCatMenu(); });
 
+// ---- Filter view: when a category filter or a search (Enter) is active, hide hero + feedbacks + hot deals ----
+let activeSearch = "";
+function isFilterActive() { return selectedCategory !== "All" || !!activeSearch; }
+function updateFilterView() { document.body.classList.toggle("is-filtering", isFilterActive()); }
+function applySearchFilter() {
+  const input = document.getElementById("searchInput");
+  activeSearch = String((input && input.value) || "").trim();
+  const box = document.getElementById("searchSuggestions");
+  if (box) box.classList.add("hidden");
+  if (input) { input.setAttribute("aria-expanded", "false"); input.blur(); }
+  renderProducts();
+  const sec = document.getElementById("catalogSection");
+  if (sec) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function resetFilters() {
+  const input = document.getElementById("searchInput");
+  if (input) input.value = "";
+  const clear = document.getElementById("searchClear");
+  if (clear) clear.classList.add("hidden");
+  activeSearch = ""; selectedCategory = "All";
+  if (storeData && storeData.items) { renderCategories(); renderProducts(); } else updateFilterView();
+}
+
 function renderProducts() {
   const sortSelect = document.getElementById("sortSelect");
   const sort = sortSelect ? sortSelect.value : "default";
@@ -825,9 +853,11 @@ function renderProducts() {
     if (item.Active === false) return false;
     const matchCat = selectedCategory === "All" || (selectedCategory === "No category" ? !(item.Category || "").trim() : item.Category === selectedCategory);
     if (!matchCat) return false;
+    if (activeSearch && !itemMatchesSearchQuery(item, activeSearch)) return false;   // search + Enter
     return showOutOfStock ? !(Number(item.Stock) > 0) : Number(item.Stock) > 0;   // out-of-stock items live in their own list
   });
   updateOosButton();
+  updateFilterView();
 
   if (sort === "az") filtered.sort((a, b) => a.Name.localeCompare(b.Name));
   if (sort === "za") filtered.sort((a, b) => b.Name.localeCompare(a.Name));
@@ -847,7 +877,7 @@ function renderProducts() {
 
   grid.innerHTML = filtered.length
     ? filtered.map((item, index) => productCardHtml(item, index < 4)).join("")
-    : `<p class="muted-text grid-empty">${showOutOfStock ? "No out-of-stock items 🎉" : "No products available right now."}</p>`;
+    : `<p class="muted-text grid-empty">${showOutOfStock ? "No out-of-stock items 🎉" : (activeSearch ? "No products match your search." : "No products available right now.")}</p>`;
   renderDeals();
 }
 
@@ -4631,6 +4661,9 @@ function chooseSearchSuggestion(index) {
 
 function onSearchKeydown(e) {
   const box = document.getElementById("searchSuggestions"), input = document.getElementById("searchInput");
+  if (e.key === "Enter" && !(box && !box.classList.contains("hidden") && searchSuggestionIndex >= 0)) {
+    e.preventDefault(); applySearchFilter(); return;      // plain Enter = filter the product list
+  }
   if (!box || box.classList.contains("hidden")) { if (e.key === "Escape") box?.classList.add("hidden"); return; }
   const rows = box.querySelectorAll(".search-suggestion");
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -4656,6 +4689,7 @@ function onSearchInput() {
   const input = document.getElementById("searchInput");
   const clear = document.getElementById("searchClear");
   if (clear) clear.classList.toggle("hidden", !input.value);
+  if (!input.value.trim() && activeSearch) { activeSearch = ""; renderProducts(); }   // emptied the box -> show everything again
   renderSearchSuggestions();
 }
 
@@ -4906,23 +4940,68 @@ document.addEventListener("change", (e) => {
 (() => { let stop; window.addEventListener("scroll", () => { document.documentElement.classList.add("tie-scrolling"); clearTimeout(stop); stop=setTimeout(() => document.documentElement.classList.remove("tie-scrolling"), 180); }, {passive:true}); })();
 
 
-// Mobile: the Categories button lives in the sort bar (left of "Sort By"), on desktop it stays in the header.
+// The Categories button lives in the sort bar, to the LEFT of the "All" chip (desktop + mobile).
 (function placeCatMenu() {
-  const mq = window.matchMedia ? window.matchMedia("(max-width: 767px)") : null;
-  if (!mq) return;
   const apply = () => {
     const menu = document.getElementById("catMenu");
     const bar = document.querySelector("#catalogSection .toolbar.sort-only");
-    const navInner = document.querySelector(".navbar .nav-inner");
-    if (!menu || !bar || !navInner) return;
-    if (mq.matches) {
-      if (menu.parentElement !== bar) bar.insertBefore(menu, bar.firstChild);
-    } else if (menu.parentElement !== navInner) {
-      navInner.insertBefore(menu, navInner.querySelector(".search-wrap"));
-    }
+    if (!menu || !bar) return;
+    if (menu.parentElement !== bar) bar.insertBefore(menu, bar.firstChild);
     if (typeof closeCatMenu === "function") closeCatMenu();
   };
   apply();
   document.addEventListener("DOMContentLoaded", apply);
-  (mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply));
+})();
+
+
+// Desktop: drag the category chips with the mouse (hand cursor), follows the mouse 1:1 then glides to a stop.
+(function () {
+  const host = document.getElementById("catTrack");
+  if (!host) return;
+  let down = false, moved = false, startX = 0, startLeft = 0, lastX = 0, lastT = 0, vel = 0, raf = 0;
+  function stopGlide() { if (raf) { cancelAnimationFrame(raf); raf = 0; } host.classList.remove("is-gliding"); }
+  function glide() {
+    host.classList.add("is-gliding");
+    let prev = performance.now();
+    (function step(now) {
+      const dt = Math.min(32, now - prev); prev = now;
+      const before = host.scrollLeft;
+      host.scrollLeft = before + vel * dt;
+      vel *= Math.pow(0.94, dt / 16);
+      if (Math.abs(vel) < 0.02 || host.scrollLeft === before) { stopGlide(); return; }
+      raf = requestAnimationFrame(step);
+    })(prev);
+  }
+  host.addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    stopGlide();
+    down = true; moved = false; startX = e.pageX; startLeft = host.scrollLeft; lastX = e.pageX; lastT = performance.now(); vel = 0;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!down) return;
+    const dx = e.pageX - startX;
+    if (!moved && Math.abs(dx) > 5) { moved = true; host.classList.add("is-dragging"); }
+    if (moved) {
+      e.preventDefault();
+      host.scrollLeft = startLeft - dx;
+      const now = performance.now(), dt = now - lastT;
+      if (dt > 0) vel = vel * 0.6 + ((lastX - e.pageX) / dt) * 0.4;
+      lastX = e.pageX; lastT = now;
+    }
+  });
+  function end() {
+    if (!down) return;
+    down = false;
+    if (moved) {
+      host.classList.remove("is-dragging");
+      if (performance.now() - lastT > 80) vel = 0;
+      if (Math.abs(vel) > 0.05) glide();
+      const block = ev => { ev.stopPropagation(); ev.preventDefault(); };   // a drag must not pick the chip under the mouse
+      host.addEventListener("click", block, { capture: true, once: true });
+      setTimeout(() => host.removeEventListener("click", block, true), 0);
+    }
+  }
+  window.addEventListener("mouseup", end);
+  host.addEventListener("wheel", stopGlide, { passive: true });
+  host.addEventListener("dragstart", e => e.preventDefault());
 })();
